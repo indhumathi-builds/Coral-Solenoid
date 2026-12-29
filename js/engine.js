@@ -274,25 +274,45 @@ class GameEngine {
     const centerX = this.bounds.w * 0.5;
     const panelY = this.bounds.h - (this.bounds.w < 720 ? 112 : 48);
 
+    // Check if input is synced close to the timed magnetic pulse beat
+    const timeToBeat = Math.min(this.nodePulseTimer, this.nodePulseInterval - this.nodePulseTimer);
+    const isSynced = timeToBeat <= 0.9;
+
     if (nodeId === expected) {
       this.pinLock.progress += 1;
       const color = nodeId === 'A' ? COLORS.south : COLORS.north;
-      this.spawnBurst(centerX, panelY, color, 8, 110);
-      this.sound.collect(this.pinLock.progress, false);
+      this.spawnBurst(centerX, panelY, color, isSynced ? 14 : 8, isSynced ? 150 : 110);
+      this.sound.collect(this.pinLock.progress + (isSynced ? 2 : 0), isSynced);
+
+      if (isSynced) {
+        this.player.pulseCharge = Math.min(100, this.player.pulseCharge + 10);
+        this.addScore(150, centerX, panelY - 44, `SYNC ${nodeId} +150`, COLORS.gold);
+      } else {
+        this.floatingTexts.push(new FloatingText(centerX, panelY - 34, `LOCKED ${nodeId}`, color));
+      }
 
       if (this.pinLock.progress >= this.pinLock.sequence.length) {
-        this.pinLock.solvedFlash = 0.85;
+        this.pinLock.solvedFlash = 0.95;
+        this.pinLock.statusText = 'UNLOCKED!';
         this.player.pulseCharge = Math.min(100, this.player.pulseCharge + 30);
-        this.addScore(400, centerX, panelY - 26, 'PIN-LOCK +400', COLORS.gold);
-        this.spawnBurst(centerX, panelY, COLORS.gold, 22, 210);
-        this.sound.collect(6, true);
+        this.addScore(400, centerX, panelY - 26, 'SEQUENCE UNLOCKED +400', COLORS.gold);
+        this.spawnBurst(centerX, panelY, COLORS.gold, 24, 220);
+        this.nodePulseWaves.push({ x: centerX, y: panelY, r: 16, maxR: 150, life: 0.5, maxLife: 0.5, color: COLORS.gold });
+        this.sound.collect(7, true);
         this.shake = Math.max(this.shake, 6);
         this.resetPinLock(false);
+      } else {
+        this.pinLock.statusText = isSynced ? 'IN SYNC!' : 'LOCKED';
       }
-    } else if (this.pinLock.progress > 0) {
-      this.pinLock.errorFlash = 0.45;
+    } else {
+      // Clear feedback for incorrect magnetic action (even on step 1)
+      this.pinLock.errorFlash = 0.55;
+      this.pinLock.statusText = `EXPECTED ${expected}`;
       this.pinLock.progress = 0;
+      this.floatingTexts.push(new FloatingText(centerX, panelY - 34, `WRONG! NEED ${expected}`, COLORS.north));
+      this.spawnBurst(centerX, panelY, COLORS.north, 10, 120);
       this.sound.mineCrash();
+      this.shake = Math.max(this.shake, 3);
     }
   }
 

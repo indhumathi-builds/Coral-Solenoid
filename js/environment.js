@@ -587,11 +587,20 @@ class ReefEnvironment {
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Label
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+    // Label with live status feedback
+    ctx.fillStyle =
+      pinLock.solvedFlash > 0
+        ? COLORS.gold
+        : pinLock.errorFlash > 0
+          ? COLORS.north
+          : 'rgba(186, 230, 253, 0.78)';
     ctx.font = '800 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PIN-LOCK SEQUENCE', 0, -panelH / 2 - 7);
+    const statusLabel =
+      (pinLock.solvedFlash > 0 || pinLock.errorFlash > 0) && pinLock.statusText
+        ? pinLock.statusText
+        : 'PIN-LOCK SEQUENCE';
+    ctx.fillText(statusLabel, 0, -panelH / 2 - 7);
 
     // Pins
     for (let i = 0; i < count; i++) {

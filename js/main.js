@@ -25,6 +25,11 @@ window.addEventListener('DOMContentLoaded', () => {
     startScreen: document.getElementById('startScreen'),
     pauseScreen: document.getElementById('pauseScreen'),
     levelVictoryScreen: document.getElementById('levelVictoryScreen'),
+    victoryEyebrow: document.getElementById('victoryEyebrow'),
+    victorySubtitle: document.getElementById('victorySubtitle'),
+    victoryStatus: document.getElementById('victoryStatus'),
+    victoryTime: document.getElementById('victoryTime'),
+    victoryLives: document.getElementById('victoryLives'),
     levelLockStatus: document.getElementById('levelLockStatus'),
     gameOverScreen: document.getElementById('gameOverScreen'),
     startBest: document.getElementById('startBest'),
@@ -41,7 +46,11 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('resumeBtn').addEventListener('click', () => game.togglePause());
   const continueLevelBtn = document.getElementById('continueLevelBtn');
   if (continueLevelBtn) {
-    continueLevelBtn.addEventListener('click', () => game.continueToLevel2());
+    continueLevelBtn.addEventListener('click', () => game.continueNextLevel());
+  }
+  const victoryMenuBtn = document.getElementById('victoryMenuBtn');
+  if (victoryMenuBtn) {
+    victoryMenuBtn.addEventListener('click', () => game.returnToMenu());
   }
   document.getElementById('restartFromPauseBtn').addEventListener('click', () => game.startGame());
   document.getElementById('retryBtn').addEventListener('click', () => game.startGame());

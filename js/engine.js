@@ -247,15 +247,21 @@ class GameEngine {
     this.syncUI();
   }
 
-  continueToLevel2() {
+  continueNextLevel() {
     this.sound.ensureContext();
     this.level2Unlocked = true;
-    this.wave = 2;
+    this.wave = this.nextWaveTarget || this.wave + 1;
     this.barrierSpawnTimer = 2.2;
     this.resetPinLock(false);
     this.state = 'playing';
-    this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.28, 'LEVEL 2: TIDE BARRIERS ACTIVE', COLORS.gold));
+    const label = this.wave >= 5 ? 'FINALE: CORE OVERDRIVE!' : `LEVEL ${this.wave} START`;
+    this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.28, label, COLORS.gold));
     this.sound.pulse();
+    this.syncUI();
+  }
+
+  returnToMenu() {
+    this.state = 'menu';
     this.syncUI();
   }
 
@@ -426,19 +432,20 @@ class GameEngine {
       this.bestScore = this.score;
       localStorage.setItem(CONFIG.storageKey, String(this.bestScore));
     }
-    // Keep Level 2 locked until Level 1 is completed
+    // Show victory screen after each completed level (keeping Level 2 locked until L1 complete)
     const nextWave = 1 + Math.floor(this.score / 1200);
-    if (!this.level1CompletedThisRun && nextWave >= 2) {
-      this.level1CompletedThisRun = true;
-      this.level2Unlocked = true;
-      localStorage.setItem('coral_solenoid_l2_unlocked_v1', 'true');
-      this.wave = 1;
+    if (nextWave > this.wave) {
+      if (this.wave === 1) {
+        this.level1CompletedThisRun = true;
+        this.level2Unlocked = true;
+        localStorage.setItem('coral_solenoid_l2_unlocked_v1', 'true');
+      }
+      this.nextWaveTarget = nextWave;
       this.state = 'level_victory';
       this.sound.collect(7, true);
       this.syncUI();
       return;
     }
-    this.wave = this.level2Unlocked ? nextWave : 1;
     if (this.wave >= 5 && !this.finaleAnnounced) {
       this.finaleAnnounced = true;
       this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.3, 'FINALE: CORE OVERDRIVE!', COLORS.gold));
@@ -1124,6 +1131,21 @@ class GameEngine {
     this.ui.pauseScreen.classList.toggle('hidden', this.state !== 'paused');
     if (this.ui.levelVictoryScreen) {
       this.ui.levelVictoryScreen.classList.toggle('hidden', this.state !== 'level_victory');
+      if (this.state === 'level_victory') {
+        const totalSec = Math.floor(this.elapsedTime || 0);
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        if (this.ui.victoryEyebrow) this.ui.victoryEyebrow.textContent = `LEVEL ${this.wave} COMPLETE`;
+        if (this.ui.victorySubtitle) {
+          this.ui.victorySubtitle.textContent =
+            this.wave === 1
+              ? 'Level 2 is now unlocked with active calcifying tide barriers!'
+              : `Sector ${this.wave} stabilized. Proceed to Level ${this.wave + 1}?`;
+        }
+        if (this.ui.victoryStatus) this.ui.victoryStatus.textContent = 'CLEAR';
+        if (this.ui.victoryTime) this.ui.victoryTime.textContent = `${mins}:${secs}`;
+        if (this.ui.victoryLives) this.ui.victoryLives.textContent = `${this.player.shield}/${CONFIG.player.maxShield}`;
+      }
     }
     if (this.ui.levelLockStatus) {
       this.ui.levelLockStatus.textContent = this.level2Unlocked ? 'Level 2: Unlocked' : 'Level 2: Locked';

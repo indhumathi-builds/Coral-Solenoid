@@ -34,8 +34,8 @@ class GameEngine {
 
     // Timed magnetic node pulse cycle
     this.nodePulseInterval = 4.0;
-    // Reset finale announcement on new game
     this.finaleAnnounced = false;
+    this.gameCompleteShown = false;
     this.nodePulseTimer = 2.6;
     this.nextPulseNode = 'A'; // alternates 'A' (left/south) and 'B' (right/north)
     this.nodePulseWaves = [];
@@ -258,8 +258,8 @@ class GameEngine {
 
     this.pearlSpawnTimer = 0.2;
     this.mineSpawnTimer = 1.1;
-    // Reset finale announcement on new game
     this.finaleAnnounced = false;
+    this.gameCompleteShown = false;
     this.nodePulseTimer = 2.6;
     this.nextPulseNode = 'A';
     this.nodePulseWaves = [];
@@ -337,10 +337,7 @@ class GameEngine {
       this.pinLock.progress = 0;
       return;
     }
-    // Challenging finale (Level 5+): complex 5-6 step solenoid sequences
-    const len = this.wave >= 5
-      ? Math.min(6, 5 + (this.wave >= 7 ? 1 : 0))
-      : Math.min(4, 3 + Math.floor((this.wave - 2) / 2));
+    const len = Math.min(4, 3 + Math.floor((this.wave - 2) / 2));
     const seq = [];
     for (let i = 0; i < len; i++) {
       seq.push(Math.random() < 0.5 ? 'A' : 'B');
@@ -478,8 +475,9 @@ class GameEngine {
       this.bestScore = this.score;
       localStorage.setItem(CONFIG.storageKey, String(this.bestScore));
     }
-    // Show victory screen after each completed level (keeping Level 2 locked until L1 complete)
-    const nextWave = 1 + Math.floor(this.score / 1200);
+    // Cap game at 4 levels without affecting Levels 1–4
+    const MAX_LEVEL = 4;
+    const nextWave = Math.min(MAX_LEVEL, 1 + Math.floor(this.score / 1200));
     if (nextWave > this.wave) {
       if (this.wave === 1) {
         this.level1CompletedThisRun = true;
@@ -492,11 +490,13 @@ class GameEngine {
       this.syncUI();
       return;
     }
-    if (this.wave >= 5 && !this.finaleAnnounced) {
-      this.finaleAnnounced = true;
-      this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.3, 'FINALE: CORE OVERDRIVE!', COLORS.gold));
-      this.shake = Math.max(this.shake, 10);
-      this.sound.pulse();
+    if (this.wave === MAX_LEVEL && this.score >= MAX_LEVEL * 1200 && !this.gameCompleteShown) {
+      this.gameCompleteShown = true;
+      this.nextWaveTarget = 1;
+      this.state = 'level_victory';
+      this.sound.collect(7, true);
+      this.syncUI();
+      return;
     }
     if (label) {
       this.floatingTexts.push(new FloatingText(x, y, label, color));
@@ -581,16 +581,14 @@ class GameEngine {
   spawnBarrier() {
     // Introductory Level 1 has no active tide barriers
     if (this.wave <= 1) return;
-    // Finale (Level 5+): up to 3 faster moving calcifying tide barriers
-    const maxBarriers = this.wave >= 5 ? 3 : 2;
-    if (this.barriers.length >= maxBarriers) return;
+    if (this.barriers.length >= 2) return;
     const dir = this.tideDir >= 0 ? 1 : -1;
     const width = 26;
     const height = Math.min(180, Math.max(105, this.bounds.h * 0.24));
     const startX = dir > 0 ? -width : this.bounds.w + width;
     const marginY = height * 0.65 + 75;
     const y = marginY + Math.random() * Math.max(40, this.bounds.h - marginY * 2);
-    const speed = (105 + this.wave * (this.wave >= 5 ? 14 : 10)) * dir;
+    const speed = (105 + this.wave * 10) * dir;
     this.barriers.push(new TideBarrier(startX, y, width, height, speed));
     this.sound.barrierWarn();
   }
@@ -637,11 +635,10 @@ class GameEngine {
       }
     }
 
-    // Periodic Ebb & Flood tidal current reversal (faster & stronger in Finale)
-    const activeTideInterval = this.wave >= 5 ? 6.5 : this.tideInterval;
+    // Periodic Ebb & Flood tidal current reversal
     this.tideTimer -= dt;
     if (this.tideTimer <= 0) {
-      this.tideTimer = activeTideInterval;
+      this.tideTimer = this.tideInterval;
       this.tideDir *= -1;
       const label = this.tideDir > 0 ? 'FLOOD CURRENT ⟶' : '⟵ EBB CURRENT';
       const color = this.tideDir > 0 ? COLORS.south : COLORS.north;
@@ -649,7 +646,7 @@ class GameEngine {
       this.sound.flip(this.tideDir > 0 ? POLARITY.SOUTH : POLARITY.NORTH);
     }
     this.tideStrength += (this.tideDir - this.tideStrength) * (1 - Math.exp(-2.2 * dt));
-    const currentForce = this.tideStrength * (this.wave >= 5 ? 82 : 52); // px/s² horizontal push
+    const currentForce = this.tideStrength * 52; // px/s² horizontal push
 
     // Spawning
     this.pearlSpawnTimer -= dt;
@@ -1190,12 +1187,19 @@ class GameEngine {
         const totalSec = Math.ceil(Math.max(0, this.timeRemaining || 0));
         const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
         const secs = String(totalSec % 60).padStart(2, '0');
-        if (this.ui.victoryEyebrow) this.ui.victoryEyebrow.textContent = `LEVEL ${this.wave} COMPLETE`;
+        if (this.ui.victoryEyebrow) {
+          this.ui.victoryEyebrow.textContent =
+            this.wave >= 4 && this.gameCompleteShown
+              ? 'ALL 4 LEVELS COMPLETE'
+              : `LEVEL ${this.wave} COMPLETE`;
+        }
         if (this.ui.victorySubtitle) {
           this.ui.victorySubtitle.textContent =
             this.wave === 1
               ? 'Level 2 is now unlocked with active calcifying tide barriers!'
-              : `Sector ${this.wave} stabilized. Proceed to Level ${this.wave + 1}?`;
+              : this.wave >= 4 && this.gameCompleteShown
+                ? 'You restored the entire Coral Solenoid reef!'
+                : `Sector ${this.wave} stabilized. Proceed to Level ${this.wave + 1}?`;
         }
         if (this.ui.victoryStatus) this.ui.victoryStatus.textContent = 'CLEAR';
         if (this.ui.victoryTime) this.ui.victoryTime.textContent = `${mins}:${secs}`;

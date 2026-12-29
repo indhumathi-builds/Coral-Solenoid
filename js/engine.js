@@ -488,6 +488,9 @@ class GameEngine {
     // Bioluminescent underwater reef backdrop (rocks, kelp, glowing corals, solenoid pylons, spores)
     this.reef.draw(ctx, this.time);
 
+    // 2-Node Magnetic Solenoid System with connected animated plungers
+    this.reef.drawSolenoidNodes(ctx, this.time, this.state !== 'menu' ? this.player : null);
+
     // Ambient bubbles
     for (const b of this.bubbles) b.draw(ctx);
 

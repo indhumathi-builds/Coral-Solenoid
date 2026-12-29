@@ -33,12 +33,13 @@ class GameEngine {
     this.nextPulseNode = 'A'; // alternates 'A' (left/south) and 'B' (right/north)
     this.nodePulseWaves = [];
 
-    // Interactive pin-lock sequence state
+    // Interactive pin-lock sequence state (starts easy on Level 1)
     this.pinLock = {
-      sequence: ['A', 'B', 'A'],
+      sequence: ['A', 'B'],
       progress: 0,
       solvedFlash: 0,
       errorFlash: 0,
+      statusText: '',
     };
 
     // Ebb & Flood tidal current state
@@ -262,7 +263,13 @@ class GameEngine {
   }
 
   resetPinLock(isStart = false) {
-    const len = isStart ? 3 : Math.min(5, 3 + Math.floor((this.wave - 1) / 2));
+    if (isStart || this.wave === 1) {
+      // Easy introductory 2-step sequence for Level 1
+      this.pinLock.sequence = Math.random() < 0.5 ? ['A', 'B'] : ['B', 'A'];
+      this.pinLock.progress = 0;
+      return;
+    }
+    const len = Math.min(5, 3 + Math.floor((this.wave - 2) / 2));
     const seq = [];
     for (let i = 0; i < len; i++) {
       seq.push(Math.random() < 0.5 ? 'A' : 'B');
@@ -479,6 +486,8 @@ class GameEngine {
   }
 
   spawnBarrier() {
+    // Introductory Level 1 has no active tide barriers
+    if (this.wave <= 1) return;
     if (this.barriers.length >= 2) return;
     const dir = this.tideDir >= 0 ? 1 : -1;
     const width = 26;
@@ -491,7 +500,7 @@ class GameEngine {
   }
 
   spawnMine() {
-    const maxMines = Math.min(12, 3 + this.wave);
+    const maxMines = this.wave === 1 ? 2 : Math.min(12, 3 + this.wave);
     if (this.mines.length >= maxMines) return;
     const pos = this.spawnEdgePosition();
     // Avoid spawning right on top of the player

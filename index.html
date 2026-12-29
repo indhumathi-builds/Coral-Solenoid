@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coral Solenoid</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <canvas id="gameCanvas" aria-label="Coral Solenoid arcade game"></canvas>
+
+    <!-- Minimal In-Game HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group">
+        <div class="stat">
+          <span class="stat-label">SCORE</span>
+          <span id="scoreValue" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">COMBO</span>
+          <span id="comboValue" class="stat-value accent-gold">x1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">WAVE</span>
+          <span id="waveValue" class="stat-value">1</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="polarityBadge" class="polarity-badge south">
+          <span class="polarity-dot"></span>
+          <span id="polarityText">SOUTH (CYAN)</span>
+        </div>
+        <div class="charge-wrap" title="Solenoid Pulse Charge (E / Right Click)">
+          <div id="chargeFill" class="charge-fill"></div>
+          <span id="chargeLabel" class="charge-label">PULSE 0%</span>
+        </div>
+      </div>
+
+      <div class="hud-group right">
+        <div class="stat">
+          <span class="stat-label">SHIELD</span>
+          <div id="shieldPips" class="shield-pips"></div>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Start Screen -->
+    <section id="startScreen" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">2D ARCADE · MAGNETIC REEF</div>
+        <h1 class="title">Coral Solenoid</h1>
+        <p class="subtitle">
+          Pilot your glowing solenoid coil through a bioluminescent reef.
+          Flip polarity to <strong>attract matching pearls</strong> and
+          <strong>repel matching mines</strong>!
+        </p>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="swatch cyan"></span>
+            <span><strong>Cyan (South)</strong> attracts Cyan pearls, repels Cyan mines</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch coral"></span>
+            <span><strong>Coral (North)</strong> attracts Coral pearls, repels Coral mines</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch gold"></span>
+            <span><strong>Gold pearls</strong> boost score &amp; charge your EMP Pulse</span>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+          <div><kbd>Space</kbd> / <kbd>Click</kbd> Flip Polarity</div>
+          <div><kbd>E</kbd> / <kbd>Right-Click</kbd> EMP Pulse</div>
+          <div><kbd>P</kbd> Pause · <kbd>M</kbd> Mute</div>
+        </div>
+
+        <div class="best-line">Best Score: <span id="startBest">0</span></div>
+        <button id="startBtn" class="primary-btn" type="button">Dive In</button>
+      </div>
+    </section>
+
+    <!-- Pause Screen -->
+    <section id="pauseScreen" class="overlay hidden">
+      <div class="panel compact">
+        <h2 class="panel-title">Paused</h2>
+        <p class="subtitle">Take a breath beneath the tide.</p>
+        <div class="btn-row">
+          <button id="resumeBtn" class="primary-btn" type="button">Resume</button>
+          <button id="restartFromPauseBtn" class="secondary-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="gameOverScreen" class="overlay hidden">
+      <div class="panel compact">
+        <div class="eyebrow">COIL OVERLOADED</div>
+        <h2 class="panel-title">Game Over</h2>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="stat-label">SCORE</span>
+            <span id="finalScore" class="summary-val">0</span>
+          </div>
+          <div class="summary-box">
+            <span class="stat-label">BEST</span>
+            <span id="finalBest" class="summary-val accent-gold">0</span>
+          </div>
+          <div class="summary-box">
+            <span class="stat-label">WAVE</span>
+            <span id="finalWave" class="summary-val">1</span>
+          </div>
+        </div>
+        <button id="retryBtn" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Organized Modules -->
+  <script src="js/constants.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

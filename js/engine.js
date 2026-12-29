@@ -29,6 +29,8 @@ class GameEngine {
 
     // Timed magnetic node pulse cycle
     this.nodePulseInterval = 4.0;
+    // Reset finale announcement on new game
+    this.finaleAnnounced = false;
     this.nodePulseTimer = 2.6;
     this.nextPulseNode = 'A'; // alternates 'A' (left/south) and 'B' (right/north)
     this.nodePulseWaves = [];
@@ -226,6 +228,8 @@ class GameEngine {
 
     this.pearlSpawnTimer = 0.2;
     this.mineSpawnTimer = 1.1;
+    // Reset finale announcement on new game
+    this.finaleAnnounced = false;
     this.nodePulseTimer = 2.6;
     this.nextPulseNode = 'A';
     this.nodePulseWaves = [];
@@ -269,7 +273,10 @@ class GameEngine {
       this.pinLock.progress = 0;
       return;
     }
-    const len = Math.min(5, 3 + Math.floor((this.wave - 2) / 2));
+    // Challenging finale (Level 5+): complex 5-6 step solenoid sequences
+    const len = this.wave >= 5
+      ? Math.min(6, 5 + (this.wave >= 7 ? 1 : 0))
+      : Math.min(4, 3 + Math.floor((this.wave - 2) / 2));
     const seq = [];
     for (let i = 0; i < len; i++) {
       seq.push(Math.random() < 0.5 ? 'A' : 'B');
@@ -405,6 +412,12 @@ class GameEngine {
       localStorage.setItem(CONFIG.storageKey, String(this.bestScore));
     }
     this.wave = 1 + Math.floor(this.score / 1200);
+    if (this.wave >= 5 && !this.finaleAnnounced) {
+      this.finaleAnnounced = true;
+      this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.3, 'FINALE: CORE OVERDRIVE!', COLORS.gold));
+      this.shake = Math.max(this.shake, 10);
+      this.sound.pulse();
+    }
     if (label) {
       this.floatingTexts.push(new FloatingText(x, y, label, color));
     }
@@ -488,14 +501,16 @@ class GameEngine {
   spawnBarrier() {
     // Introductory Level 1 has no active tide barriers
     if (this.wave <= 1) return;
-    if (this.barriers.length >= 2) return;
+    // Finale (Level 5+): up to 3 faster moving calcifying tide barriers
+    const maxBarriers = this.wave >= 5 ? 3 : 2;
+    if (this.barriers.length >= maxBarriers) return;
     const dir = this.tideDir >= 0 ? 1 : -1;
     const width = 26;
     const height = Math.min(180, Math.max(105, this.bounds.h * 0.24));
     const startX = dir > 0 ? -width : this.bounds.w + width;
     const marginY = height * 0.65 + 75;
     const y = marginY + Math.random() * Math.max(40, this.bounds.h - marginY * 2);
-    const speed = (105 + this.wave * 10) * dir;
+    const speed = (105 + this.wave * (this.wave >= 5 ? 14 : 10)) * dir;
     this.barriers.push(new TideBarrier(startX, y, width, height, speed));
   }
 
@@ -533,10 +548,11 @@ class GameEngine {
       }
     }
 
-    // Periodic Ebb & Flood tidal current reversal
+    // Periodic Ebb & Flood tidal current reversal (faster & stronger in Finale)
+    const activeTideInterval = this.wave >= 5 ? 6.5 : this.tideInterval;
     this.tideTimer -= dt;
     if (this.tideTimer <= 0) {
-      this.tideTimer = this.tideInterval;
+      this.tideTimer = activeTideInterval;
       this.tideDir *= -1;
       const label = this.tideDir > 0 ? 'FLOOD CURRENT ⟶' : '⟵ EBB CURRENT';
       const color = this.tideDir > 0 ? COLORS.south : COLORS.north;
@@ -544,7 +560,7 @@ class GameEngine {
       this.sound.flip(this.tideDir > 0 ? POLARITY.SOUTH : POLARITY.NORTH);
     }
     this.tideStrength += (this.tideDir - this.tideStrength) * (1 - Math.exp(-2.2 * dt));
-    const currentForce = this.tideStrength * 52; // px/s² horizontal push
+    const currentForce = this.tideStrength * (this.wave >= 5 ? 82 : 52); // px/s² horizontal push
 
     // Spawning
     this.pearlSpawnTimer -= dt;

@@ -155,8 +155,29 @@ class GameEngine {
     this.canvas.addEventListener('mousedown', (e) => {
       if (this.state !== 'playing') return;
       this.sound.ensureContext();
-      if (e.button === 0) this.flipPolarity();
-      if (e.button === 2) this.triggerPulse();
+      if (e.button === 2) {
+        this.triggerPulse();
+        return;
+      }
+      if (e.button === 0) {
+        // Clicking directly on Node A / Node B activates that plunger & validates pin-lock sequence
+        const nodeHit = this.hitTestNode(e.clientX, e.clientY);
+        if (nodeHit === 'A') {
+          this.sound.activateNode(true);
+          this.input.plungerA = true;
+          this.registerPinInput('A');
+          setTimeout(() => { this.input.plungerA = false; }, 220);
+          return;
+        }
+        if (nodeHit === 'B') {
+          this.sound.activateNode(false);
+          this.input.plungerB = true;
+          this.registerPinInput('B');
+          setTimeout(() => { this.input.plungerB = false; }, 220);
+          return;
+        }
+        this.flipPolarity();
+      }
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -285,6 +306,21 @@ class GameEngine {
   toggleMute() {
     const muted = this.sound.toggleMute();
     this.ui.muteBtn.textContent = muted ? '🔇' : '🔊';
+  }
+
+  hitTestNode(x, y) {
+    const isSmall = this.bounds.w < 640;
+    const housingW = isSmall ? 34 : 52;
+    const housingH = isSmall ? 78 : 112;
+    const centerY = this.bounds.h * 0.5;
+    const marginX = isSmall ? 8 : 18;
+    const pad = 24;
+
+    if (y >= centerY - housingH / 2 - pad && y <= centerY + housingH / 2 + pad) {
+      if (x >= marginX - pad && x <= marginX + housingW + 40) return 'A';
+      if (x >= this.bounds.w - marginX - housingW - 40 && x <= this.bounds.w - marginX + pad) return 'B';
+    }
+    return null;
   }
 
   flipPolarity() {

@@ -115,14 +115,14 @@ class GameEngine {
       if (code === 'KeyS' || code === 'ArrowDown') this.input.down = true;
       if (code === 'KeyQ' || code === 'Digit1') {
         if (!this.input.plungerA && this.state === 'playing') {
-          this.sound.flip(POLARITY.SOUTH);
+          this.sound.activateNode(true);
           this.registerPinInput('A');
         }
         this.input.plungerA = true;
       }
       if (code === 'KeyR' || code === 'Digit2') {
         if (!this.input.plungerB && this.state === 'playing') {
-          this.sound.flip(POLARITY.NORTH);
+          this.sound.activateNode(false);
           this.registerPinInput('B');
         }
         this.input.plungerB = true;
@@ -553,6 +553,7 @@ class GameEngine {
     const y = marginY + Math.random() * Math.max(40, this.bounds.h - marginY * 2);
     const speed = (105 + this.wave * (this.wave >= 5 ? 14 : 10)) * dir;
     this.barriers.push(new TideBarrier(startX, y, width, height, speed));
+    this.sound.barrierWarn();
   }
 
   spawnMine() {
@@ -862,7 +863,7 @@ class GameEngine {
             this.player.invulnTimer = CONFIG.player.invulnTime;
             this.combo = 1;
             this.shake = 14;
-            this.sound.hit();
+            this.sound.barrierHit();
             this.spawnBurst(hitPlayer.cx, hitPlayer.cy, COLORS.gold, 16, 180);
             if (this.player.shield <= 0) {
               this.state = 'gameover';

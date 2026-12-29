@@ -43,6 +43,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
   const game = new GameEngine(canvas, ui);
 
+  // Subtle click sound for all buttons (respects mute toggle)
+  document.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      game.sound.ensureContext();
+      game.sound.buttonClick();
+    });
+  });
+
   document.getElementById('startBtn').addEventListener('click', () => game.startGame());
   document.getElementById('resumeBtn').addEventListener('click', () => game.togglePause());
   const continueLevelBtn = document.getElementById('continueLevelBtn');

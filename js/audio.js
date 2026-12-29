@@ -78,4 +78,22 @@ class SoundEngine {
   mineCrash() {
     this.playTone({ freq: 300, endFreq: 95, duration: 0.2, type: 'square', gain: 0.08 });
   }
+
+  activateNode(isSouth = true) {
+    const start = isSouth ? 300 : 250;
+    const end = isSouth ? 560 : 420;
+    this.playTone({ freq: start, endFreq: end, duration: 0.14, type: 'triangle', gain: 0.11 });
+  }
+
+  barrierWarn() {
+    this.playTone({ freq: 520, endFreq: 390, duration: 0.18, type: 'sawtooth', gain: 0.05 });
+  }
+
+  barrierHit() {
+    this.playTone({ freq: 140, endFreq: 42, duration: 0.24, type: 'sawtooth', gain: 0.14 });
+  }
+
+  buttonClick() {
+    this.playTone({ freq: 620, endFreq: 760, duration: 0.06, type: 'sine', gain: 0.07 });
+  }
 }

@@ -54,10 +54,25 @@
         <div class="eyebrow">2D ARCADE · MAGNETIC REEF</div>
         <h1 class="title">Coral Solenoid</h1>
         <p class="subtitle">
-          Pilot your glowing solenoid coil through a bioluminescent reef.
-          Flip polarity to <strong>attract matching pearls</strong> and
-          <strong>repel matching mines</strong>!
+          <strong>Mission:</strong> The bioluminescent reef grid is destabilizing.
+          Pilot your solenoid core, harvest energy pearls to restore the current,
+          and repel magnetic mines before your shield overloads.
         </p>
+
+        <div class="best-line">Best Score: <span id="startBest">0</span></div>
+        <div class="title-actions">
+          <button id="startBtn" class="primary-btn" type="button">Start</button>
+          <button id="instructionsBtn" class="secondary-btn" type="button">Instructions</button>
+          <button id="titleSoundBtn" class="secondary-btn" type="button">Sound: On</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instructions Modal -->
+    <section id="instructionsScreen" class="overlay hidden">
+      <div class="panel compact">
+        <div class="eyebrow">HOW TO PLAY</div>
+        <h2 class="panel-title">Instructions</h2>
 
         <div class="legend">
           <div class="legend-item">
@@ -81,8 +96,7 @@
           <div><kbd>P</kbd> Pause · <kbd>M</kbd> Mute</div>
         </div>
 
-        <div class="best-line">Best Score: <span id="startBest">0</span></div>
-        <button id="startBtn" class="primary-btn" type="button">Dive In</button>
+        <button id="closeInstructionsBtn" class="primary-btn" type="button">Back</button>
       </div>
     </section>
 

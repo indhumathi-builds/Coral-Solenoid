@@ -33,7 +33,37 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('restartFromPauseBtn').addEventListener('click', () => game.startGame());
   document.getElementById('retryBtn').addEventListener('click', () => game.startGame());
   ui.pauseBtn.addEventListener('click', () => game.togglePause());
-  ui.muteBtn.addEventListener('click', () => game.toggleMute());
+
+  const titleSoundBtn = document.getElementById('titleSoundBtn');
+  const syncSoundButtons = () => {
+    const label = game.sound.muted ? 'Sound: Off' : 'Sound: On';
+    if (titleSoundBtn) titleSoundBtn.textContent = label;
+    ui.muteBtn.textContent = game.sound.muted ? '🔇' : '🔊';
+  };
+  ui.muteBtn.addEventListener('click', () => {
+    game.toggleMute();
+    syncSoundButtons();
+  });
+  if (titleSoundBtn) {
+    titleSoundBtn.addEventListener('click', () => {
+      game.toggleMute();
+      syncSoundButtons();
+    });
+  }
+
+  const instructionsScreen = document.getElementById('instructionsScreen');
+  const instructionsBtn = document.getElementById('instructionsBtn');
+  const closeInstructionsBtn = document.getElementById('closeInstructionsBtn');
+  if (instructionsBtn && instructionsScreen) {
+    instructionsBtn.addEventListener('click', () => {
+      instructionsScreen.classList.remove('hidden');
+    });
+  }
+  if (closeInstructionsBtn && instructionsScreen) {
+    closeInstructionsBtn.addEventListener('click', () => {
+      instructionsScreen.classList.add('hidden');
+    });
+  }
 
   const mobileFlipBtn = document.getElementById('mobileFlipBtn');
   if (mobileFlipBtn) {

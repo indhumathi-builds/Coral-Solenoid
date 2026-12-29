@@ -344,6 +344,13 @@ kbd {
   gap: 10px;
 }
 
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
 .primary-btn,
 .secondary-btn {
   padding: 12px 28px;

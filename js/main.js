@@ -24,6 +24,8 @@ window.addEventListener('DOMContentLoaded', () => {
     pauseBtn: document.getElementById('pauseBtn'),
     startScreen: document.getElementById('startScreen'),
     pauseScreen: document.getElementById('pauseScreen'),
+    levelVictoryScreen: document.getElementById('levelVictoryScreen'),
+    levelLockStatus: document.getElementById('levelLockStatus'),
     gameOverScreen: document.getElementById('gameOverScreen'),
     startBest: document.getElementById('startBest'),
     finalScore: document.getElementById('finalScore'),
@@ -37,6 +39,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('startBtn').addEventListener('click', () => game.startGame());
   document.getElementById('resumeBtn').addEventListener('click', () => game.togglePause());
+  const continueLevelBtn = document.getElementById('continueLevelBtn');
+  if (continueLevelBtn) {
+    continueLevelBtn.addEventListener('click', () => game.continueToLevel2());
+  }
   document.getElementById('restartFromPauseBtn').addEventListener('click', () => game.startGame());
   document.getElementById('retryBtn').addEventListener('click', () => game.startGame());
   ui.pauseBtn.addEventListener('click', () => game.togglePause());

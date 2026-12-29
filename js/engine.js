@@ -17,6 +17,8 @@ class GameEngine {
     this.score = 0;
     this.elapsedTime = 0;
     this.bestScore = Number(localStorage.getItem(CONFIG.storageKey) || 0);
+    this.level2Unlocked = localStorage.getItem('coral_solenoid_l2_unlocked_v1') === 'true';
+    this.level1CompletedThisRun = false;
     this.combo = 1;
     this.comboTimer = 0;
     this.wave = 1;
@@ -213,6 +215,7 @@ class GameEngine {
     this.state = 'playing';
     this.score = 0;
     this.elapsedTime = 0;
+    this.level1CompletedThisRun = false;
     this.combo = 1;
     this.comboTimer = 0;
     this.wave = 1;
@@ -241,6 +244,18 @@ class GameEngine {
     // Seed initial pearls so the arena feels alive immediately
     for (let i = 0; i < 6; i++) this.spawnPearl();
     this.spawnMine();
+    this.syncUI();
+  }
+
+  continueToLevel2() {
+    this.sound.ensureContext();
+    this.level2Unlocked = true;
+    this.wave = 2;
+    this.barrierSpawnTimer = 2.2;
+    this.resetPinLock(false);
+    this.state = 'playing';
+    this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.28, 'LEVEL 2: TIDE BARRIERS ACTIVE', COLORS.gold));
+    this.sound.pulse();
     this.syncUI();
   }
 
@@ -411,7 +426,19 @@ class GameEngine {
       this.bestScore = this.score;
       localStorage.setItem(CONFIG.storageKey, String(this.bestScore));
     }
-    this.wave = 1 + Math.floor(this.score / 1200);
+    // Keep Level 2 locked until Level 1 is completed
+    const nextWave = 1 + Math.floor(this.score / 1200);
+    if (!this.level1CompletedThisRun && nextWave >= 2) {
+      this.level1CompletedThisRun = true;
+      this.level2Unlocked = true;
+      localStorage.setItem('coral_solenoid_l2_unlocked_v1', 'true');
+      this.wave = 1;
+      this.state = 'level_victory';
+      this.sound.collect(7, true);
+      this.syncUI();
+      return;
+    }
+    this.wave = this.level2Unlocked ? nextWave : 1;
     if (this.wave >= 5 && !this.finaleAnnounced) {
       this.finaleAnnounced = true;
       this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.3, 'FINALE: CORE OVERDRIVE!', COLORS.gold));
@@ -1095,6 +1122,12 @@ class GameEngine {
     this.ui.hud.classList.toggle('hidden', this.state === 'menu');
     this.ui.startScreen.classList.toggle('hidden', this.state !== 'menu');
     this.ui.pauseScreen.classList.toggle('hidden', this.state !== 'paused');
+    if (this.ui.levelVictoryScreen) {
+      this.ui.levelVictoryScreen.classList.toggle('hidden', this.state !== 'level_victory');
+    }
+    if (this.ui.levelLockStatus) {
+      this.ui.levelLockStatus.textContent = this.level2Unlocked ? 'Level 2: Unlocked' : 'Level 2: Locked';
+    }
     this.ui.gameOverScreen.classList.toggle('hidden', this.state !== 'gameover');
     if (this.ui.mobileControls) {
       this.ui.mobileControls.classList.toggle('hidden', this.state !== 'playing');

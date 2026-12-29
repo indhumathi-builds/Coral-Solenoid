@@ -83,7 +83,7 @@
           and repel magnetic mines before your shield overloads.
         </p>
 
-        <div class="best-line">Best Score: <span id="startBest">0</span></div>
+        <div class="best-line">Best Score: <span id="startBest">0</span> · <span id="levelLockStatus">Level 2: Locked</span></div>
         <div class="title-actions">
           <button id="startBtn" class="primary-btn" type="button">Start</button>
           <button id="instructionsBtn" class="secondary-btn" type="button">Instructions</button>
@@ -131,6 +131,21 @@
       <button id="mobileFlipBtn" class="touch-btn flip" type="button">FLIP</button>
       <button id="mobilePulseBtn" class="touch-btn pulse" type="button">PULSE</button>
     </div>
+
+    <!-- Level 1 Victory Screen -->
+    <section id="levelVictoryScreen" class="overlay hidden">
+      <div class="panel compact">
+        <div class="eyebrow">LEVEL 1 COMPLETE</div>
+        <h2 class="panel-title">Victory!</h2>
+        <p class="subtitle">
+          You mastered the two solenoid nodes and stabilized the reef grid.
+          <strong>Level 2 is now unlocked</strong> with active calcifying tide barriers!
+        </p>
+        <div class="btn-row">
+          <button id="continueLevelBtn" class="primary-btn" type="button">Continue to Level 2</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Pause Screen -->
     <section id="pauseScreen" class="overlay hidden">

@@ -27,6 +27,7 @@ class GameEngine {
     this.mineSpawnTimer = 0;
 
     this.input = { left: false, right: false, up: false, down: false };
+    this.touchStick = { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0, dx: 0, dy: 0 };
     this.player = new Player(this.bounds.w / 2, this.bounds.h / 2);
     this.pearls = [];
     this.mines = [];
@@ -57,16 +58,27 @@ class GameEngine {
 
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.bounds.w = window.innerWidth;
-    this.bounds.h = window.innerHeight;
+    const w = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    this.bounds.w = Math.max(320, Math.round(w));
+    this.bounds.h = Math.max(320, Math.round(h));
     this.canvas.width = Math.floor(this.bounds.w * dpr);
     this.canvas.height = Math.floor(this.bounds.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Keep player inside new bounds after rotation / resize
+    const pad = this.player.radius + 10;
+    this.player.x = Math.max(pad, Math.min(this.bounds.w - pad, this.player.x));
+    this.player.y = Math.max(pad, Math.min(this.bounds.h - pad, this.player.y));
+
     this.buildCorals();
   }
 
   bindEvents() {
     window.addEventListener('resize', () => this.resize());
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => this.resize());
+    }
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
@@ -108,6 +120,57 @@ class GameEngine {
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Touch drag steering (virtual joystick anywhere on canvas)
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (this.state !== 'playing' || this.touchStick.active) return;
+      this.sound.ensureContext();
+      const t = e.changedTouches[0];
+      if (!t) return;
+      this.touchStick.active = true;
+      this.touchStick.id = t.identifier;
+      this.touchStick.startX = t.clientX;
+      this.touchStick.startY = t.clientY;
+      this.touchStick.x = t.clientX;
+      this.touchStick.y = t.clientY;
+      this.touchStick.dx = 0;
+      this.touchStick.dy = 0;
+    }, { passive: true });
+
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (!this.touchStick.active) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.touchStick.id) {
+          e.preventDefault();
+          const maxR = 46;
+          const rawX = t.clientX - this.touchStick.startX;
+          const rawY = t.clientY - this.touchStick.startY;
+          const dist = Math.hypot(rawX, rawY);
+          const clamped = Math.min(maxR, dist);
+          const nx = dist > 0 ? rawX / dist : 0;
+          const ny = dist > 0 ? rawY / dist : 0;
+          this.touchStick.x = this.touchStick.startX + nx * clamped;
+          this.touchStick.y = this.touchStick.startY + ny * clamped;
+          this.touchStick.dx = (nx * clamped) / maxR;
+          this.touchStick.dy = (ny * clamped) / maxR;
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endTouch = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.touchStick.id) {
+          this.touchStick.active = false;
+          this.touchStick.id = null;
+          this.touchStick.dx = 0;
+          this.touchStick.dy = 0;
+          break;
+        }
+      }
+    };
+    this.canvas.addEventListener('touchend', endTouch, { passive: true });
+    this.canvas.addEventListener('touchcancel', endTouch, { passive: true });
   }
 
   startGame() {
@@ -270,7 +333,11 @@ class GameEngine {
       this.mineSpawnTimer = Math.max(0.95, 2.4 - this.wave * 0.14);
     }
 
-    // Player update
+    // Player update (keyboard + touch joystick)
+    if (this.touchStick.active && Math.hypot(this.touchStick.dx, this.touchStick.dy) > 0.08) {
+      this.player.vx += this.touchStick.dx * CONFIG.player.accel * dt;
+      this.player.vy += this.touchStick.dy * CONFIG.player.accel * dt;
+    }
     this.player.update(dt, this.input, this.bounds);
 
     // Pulse wave animation
@@ -487,6 +554,25 @@ class GameEngine {
     for (const pt of this.particles) pt.draw(ctx);
     for (const ft of this.floatingTexts) ft.draw(ctx);
 
+    // Subtle virtual joystick indicator on touch devices
+    if (this.touchStick.active && this.state === 'playing') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(this.touchStick.startX, this.touchStick.startY, 46, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(this.touchStick.x, this.touchStick.y, 18, 0, Math.PI * 2);
+      ctx.fillStyle = this.player.glow();
+      ctx.fill();
+      ctx.strokeStyle = this.player.color();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -517,6 +603,12 @@ class GameEngine {
     this.ui.startScreen.classList.toggle('hidden', this.state !== 'menu');
     this.ui.pauseScreen.classList.toggle('hidden', this.state !== 'paused');
     this.ui.gameOverScreen.classList.toggle('hidden', this.state !== 'gameover');
+    if (this.ui.mobileControls) {
+      this.ui.mobileControls.classList.toggle('hidden', this.state !== 'playing');
+    }
+    if (this.ui.mobilePulseBtn) {
+      this.ui.mobilePulseBtn.classList.toggle('ready', pct >= 100);
+    }
 
     if (this.state === 'gameover') {
       this.ui.finalScore.textContent = String(this.score);

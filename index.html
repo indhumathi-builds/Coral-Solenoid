@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Coral Solenoid</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -85,6 +85,12 @@
         <button id="startBtn" class="primary-btn" type="button">Dive In</button>
       </div>
     </section>
+
+    <!-- Touch Controls (Mobile / Coarse Pointer) -->
+    <div id="mobileControls" class="mobile-controls hidden" aria-label="Touch controls">
+      <button id="mobileFlipBtn" class="touch-btn flip" type="button">FLIP</button>
+      <button id="mobilePulseBtn" class="touch-btn pulse" type="button">PULSE</button>
+    </div>
 
     <!-- Pause Screen -->
     <section id="pauseScreen" class="overlay hidden">

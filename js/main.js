@@ -22,6 +22,8 @@ window.addEventListener('DOMContentLoaded', () => {
     finalScore: document.getElementById('finalScore'),
     finalBest: document.getElementById('finalBest'),
     finalWave: document.getElementById('finalWave'),
+    mobileControls: document.getElementById('mobileControls'),
+    mobilePulseBtn: document.getElementById('mobilePulseBtn'),
   };
 
   const game = new GameEngine(canvas, ui);
@@ -32,4 +34,18 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('retryBtn').addEventListener('click', () => game.startGame());
   ui.pauseBtn.addEventListener('click', () => game.togglePause());
   ui.muteBtn.addEventListener('click', () => game.toggleMute());
+
+  const mobileFlipBtn = document.getElementById('mobileFlipBtn');
+  if (mobileFlipBtn) {
+    mobileFlipBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (game.state === 'playing') game.flipPolarity();
+    });
+  }
+  if (ui.mobilePulseBtn) {
+    ui.mobilePulseBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (game.state === 'playing') game.triggerPulse();
+    });
+  }
 });

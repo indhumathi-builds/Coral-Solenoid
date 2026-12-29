@@ -26,6 +26,12 @@ class GameEngine {
     this.pearlSpawnTimer = 0;
     this.mineSpawnTimer = 0;
 
+    // Timed magnetic node pulse cycle
+    this.nodePulseInterval = 4.0;
+    this.nodePulseTimer = 2.6;
+    this.nextPulseNode = 'A'; // alternates 'A' (left/south) and 'B' (right/north)
+    this.nodePulseWaves = [];
+
     this.input = { left: false, right: false, up: false, down: false, plungerA: false, plungerB: false };
     this.plungerState = { left: 0, right: 0 };
     this.touchStick = { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0, dx: 0, dy: 0 };
@@ -193,6 +199,9 @@ class GameEngine {
 
     this.pearlSpawnTimer = 0.2;
     this.mineSpawnTimer = 1.1;
+    this.nodePulseTimer = 2.6;
+    this.nextPulseNode = 'A';
+    this.nodePulseWaves = [];
 
     // Seed initial pearls so the arena feels alive immediately
     for (let i = 0; i < 6; i++) this.spawnPearl();
@@ -220,6 +229,50 @@ class GameEngine {
     this.sound.flip(next);
     this.spawnBurst(this.player.x, this.player.y, this.player.color(), 10, 120);
     this.syncUI();
+  }
+
+  fireNodePulse(nodeId) {
+    const isA = nodeId === 'A';
+    const polarity = isA ? POLARITY.SOUTH : POLARITY.NORTH;
+    const color = isA ? COLORS.south : COLORS.north;
+    const x = isA ? 82 : this.bounds.w - 82;
+    const y = this.bounds.h * 0.5;
+    const maxR = Math.min(340, Math.max(220, this.bounds.w * 0.34));
+
+    // Visually kick the plunger forward smoothly
+    if (isA) {
+      this.plungerState.left = 1;
+    } else {
+      this.plungerState.right = 1;
+    }
+
+    this.nodePulseWaves.push({ x, y, r: 18, maxR, life: 0.7, maxLife: 0.7, color });
+    this.spawnBurst(x, y, color, 16, 190);
+    this.floatingTexts.push(new FloatingText(x + (isA ? 34 : -34), y - 62, `NODE ${nodeId} PULSE`, color));
+    this.sound.repel();
+    this.shake = Math.max(this.shake, 4.5);
+
+    // Apply radial magnetic impulse to mines and matching pearls
+    for (const m of this.mines) {
+      const dx = m.x - x;
+      const dy = m.y - y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < maxR) {
+        const force = (m.polarity === polarity ? 340 : -150) * (1 - dist / maxR);
+        m.vx += (dx / dist) * force;
+        m.vy += (dy / dist) * force;
+      }
+    }
+    for (const p of this.pearls) {
+      const dx = x - p.x;
+      const dy = y - p.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < maxR && (p.kind === polarity || p.kind === 'gold')) {
+        const pull = 220 * (1 - dist / maxR);
+        p.vx += (dx / dist) * pull;
+        p.vy += (dy / dist) * pull;
+      }
+    }
   }
 
   triggerPulse() {
@@ -349,6 +402,23 @@ class GameEngine {
     const lerpRate = 1 - Math.exp(-12 * dt);
     this.plungerState.left += (targetLeft - this.plungerState.left) * lerpRate;
     this.plungerState.right += (targetRight - this.plungerState.right) * lerpRate;
+
+    // Timed magnetic pulse cycle activating Node A and Node B alternately
+    this.nodePulseTimer -= dt;
+    if (this.nodePulseTimer <= 0) {
+      this.nodePulseTimer = this.nodePulseInterval;
+      this.fireNodePulse(this.nextPulseNode);
+      this.nextPulseNode = this.nextPulseNode === 'A' ? 'B' : 'A';
+    }
+
+    // Update expanding node pulse visual waves
+    for (let i = this.nodePulseWaves.length - 1; i >= 0; i--) {
+      const nw = this.nodePulseWaves[i];
+      nw.life -= dt;
+      const progress = 1 - Math.max(0, nw.life / nw.maxLife);
+      nw.r = 18 + progress * nw.maxR;
+      if (nw.life <= 0) this.nodePulseWaves.splice(i, 1);
+    }
 
     // Apply magnetic force from activated plungers to pearls and mines
     const nodeY = this.bounds.h * 0.5;
@@ -555,8 +625,36 @@ class GameEngine {
     // Bioluminescent underwater reef backdrop (rocks, kelp, glowing corals, solenoid pylons, spores)
     this.reef.draw(ctx, this.time);
 
-    // 2-Node Magnetic Solenoid System with connected animated plungers
-    this.reef.drawSolenoidNodes(ctx, this.time, this.state !== 'menu' ? this.player : null, this.plungerState);
+    // 2-Node Magnetic Solenoid System with connected animated plungers & timed pulse indicator
+    const pulseProgress = 1 - Math.max(0, Math.min(1, this.nodePulseTimer / this.nodePulseInterval));
+    this.reef.drawSolenoidNodes(
+      ctx,
+      this.time,
+      this.state !== 'menu' ? this.player : null,
+      this.plungerState,
+      { next: this.nextPulseNode, progress: pulseProgress }
+    );
+
+    // Expanding timed node pulse shockwaves
+    for (const nw of this.nodePulseWaves) {
+      const a = Math.max(0, nw.life / nw.maxLife);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(nw.x, nw.y, nw.r, 0, Math.PI * 2);
+      ctx.strokeStyle = nw.color;
+      ctx.globalAlpha = a * 0.85;
+      ctx.lineWidth = 4.5 * a + 1.5;
+      ctx.shadowColor = nw.color;
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(nw.x, nw.y, nw.r * 0.72, 0, Math.PI * 2);
+      ctx.globalAlpha = a * 0.35;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Ambient bubbles
     for (const b of this.bubbles) b.draw(ctx);

@@ -408,7 +408,7 @@ class ReefEnvironment {
     ctx.restore();
   }
 
-  drawSolenoidNodes(ctx, time, player, plungerState = { left: 0, right: 0 }) {
+  drawSolenoidNodes(ctx, time, player, plungerState = { left: 0, right: 0 }, pulseInfo = null) {
     const { w, h } = this.bounds;
     const isSmall = w < 640;
     const housingW = isSmall ? 34 : 52;
@@ -418,6 +418,7 @@ class ReefEnvironment {
 
     const nodes = [
       {
+        id: 'A',
         label: 'NODE A [Q]',
         pole: 'S',
         polarity: POLARITY.SOUTH,
@@ -428,6 +429,7 @@ class ReefEnvironment {
         ext: plungerState.left || 0,
       },
       {
+        id: 'B',
         label: 'NODE B [R]',
         pole: 'N',
         polarity: POLARITY.NORTH,
@@ -530,6 +532,21 @@ class ReefEnvironment {
       ctx.font = `800 ${isSmall ? 9 : 11}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillText(n.label, n.x + housingW / 2, centerY - housingH / 2 - 12);
+
+      // Timed pulse charge bar beneath the next node to fire
+      if (pulseInfo && pulseInfo.next === n.id) {
+        const barW = housingW;
+        const barH = 5;
+        const barX = n.x;
+        const barY = centerY + housingH / 2 + 10;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(barX, barY, barW, barH);
+        ctx.fillStyle = n.color;
+        ctx.shadowColor = n.color;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(barX, barY, barW * Math.max(0, Math.min(1, pulseInfo.progress)), barH);
+        ctx.shadowBlur = 0;
+      }
 
       ctx.restore();
     }

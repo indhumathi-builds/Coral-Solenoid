@@ -15,6 +15,7 @@ class GameEngine {
     this.rafId = null;
 
     this.score = 0;
+    this.elapsedTime = 0;
     this.bestScore = Number(localStorage.getItem(CONFIG.storageKey) || 0);
     this.combo = 1;
     this.comboTimer = 0;
@@ -208,6 +209,7 @@ class GameEngine {
     this.sound.ensureContext();
     this.state = 'playing';
     this.score = 0;
+    this.elapsedTime = 0;
     this.combo = 1;
     this.comboTimer = 0;
     this.wave = 1;
@@ -511,6 +513,7 @@ class GameEngine {
 
     if (this.state !== 'playing') return;
 
+    this.elapsedTime += dt;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
 
     // Combo decay
@@ -1007,6 +1010,23 @@ class GameEngine {
     this.ui.comboValue.textContent = `x${this.combo}`;
     this.ui.waveValue.textContent = String(this.wave);
     this.ui.startBest.textContent = String(this.bestScore);
+
+    if (this.ui.timerValue) {
+      const totalSec = Math.floor(this.elapsedTime || 0);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      this.ui.timerValue.textContent = `${mins}:${secs}`;
+    }
+
+    if (this.ui.hudTideValue) {
+      const isFlood = this.tideDir >= 0;
+      this.ui.hudTideValue.textContent = isFlood ? 'FLOOD ⟶' : '⟵ EBB';
+      this.ui.hudTideValue.className = `hud-pill ${isFlood ? 'tide-flood' : 'tide-ebb'}`;
+    }
+
+    if (this.ui.hudPinValue) {
+      this.ui.hudPinValue.textContent = `PIN ${this.pinLock.progress}/${this.pinLock.sequence.length}`;
+    }
 
     const pct = Math.floor(this.player.pulseCharge);
     this.ui.chargeFill.style.width = `${pct}%`;

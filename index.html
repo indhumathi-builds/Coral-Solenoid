@@ -14,6 +14,14 @@
     <header id="hud" class="hud hidden">
       <div class="hud-group">
         <div class="stat">
+          <span class="stat-label">LEVEL</span>
+          <span id="waveValue" class="stat-value">1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">TIME</span>
+          <span id="timerValue" class="stat-value">00:00</span>
+        </div>
+        <div class="stat">
           <span class="stat-label">SCORE</span>
           <span id="scoreValue" class="stat-value">0</span>
         </div>
@@ -21,16 +29,16 @@
           <span class="stat-label">COMBO</span>
           <span id="comboValue" class="stat-value accent-gold">x1</span>
         </div>
-        <div class="stat">
-          <span class="stat-label">WAVE</span>
-          <span id="waveValue" class="stat-value">1</span>
-        </div>
       </div>
 
       <div class="hud-center">
         <div id="polarityBadge" class="polarity-badge south">
           <span class="polarity-dot"></span>
           <span id="polarityText">SOUTH (CYAN)</span>
+        </div>
+        <div class="hud-pills">
+          <span id="hudTideValue" class="hud-pill tide-flood">FLOOD ⟶</span>
+          <span id="hudPinValue" class="hud-pill pin-prog">PIN 0/3</span>
         </div>
         <div class="charge-wrap" title="Solenoid Pulse Charge (E / Right Click)">
           <div id="chargeFill" class="charge-fill"></div>
@@ -40,7 +48,7 @@
 
       <div class="hud-group right">
         <div class="stat">
-          <span class="stat-label">SHIELD</span>
+          <span class="stat-label">LIVES</span>
           <div id="shieldPips" class="shield-pips"></div>
         </div>
         <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>

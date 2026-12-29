@@ -470,6 +470,9 @@ class GameEngine {
   }
 
   addScore(points, x, y, label = null, color = COLORS.gold) {
+    if (this.state !== 'playing' || this.player.shield <= 0 || this.timeRemaining <= 0) {
+      return;
+    }
     this.score += points;
     if (this.score > this.bestScore) {
       this.bestScore = this.score;

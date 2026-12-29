@@ -142,7 +142,7 @@ class ReefEnvironment {
     ctx.fill();
   }
 
-  draw(ctx, time) {
+  draw(ctx, time, currentStrength = 1) {
     const { w, h } = this.bounds;
 
     // 1. Deep ocean gradient
@@ -240,17 +240,20 @@ class ReefEnvironment {
       ctx.restore();
     }
 
-    // 9. Moving water current particles (marine snow streaks)
+    // 9. Moving water current particles (marine snow streaks flowing with Ebb/Flood tide)
     ctx.save();
     ctx.lineCap = 'round';
     for (const wp of this.waterParticles) {
-      const x = (wp.x + time * wp.speed) % (w + 40) - 20;
+      const span = w + 40;
+      const rawX = wp.x + time * wp.speed * currentStrength;
+      const x = ((rawX % span) + span) % span - 20;
       const y = wp.y + Math.sin(time * 1.1 + wp.phase) * 12;
+      const dir = currentStrength >= 0 ? 1 : -1;
       ctx.strokeStyle = `rgba(186, 230, 253, ${wp.alpha})`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + wp.len, y + Math.sin(time * 1.1 + wp.phase) * 1.5);
+      ctx.lineTo(x + wp.len * dir, y + Math.sin(time * 1.1 + wp.phase) * 1.5);
       ctx.stroke();
     }
     ctx.restore();

@@ -40,6 +40,12 @@ class GameEngine {
       errorFlash: 0,
     };
 
+    // Ebb & Flood tidal current state
+    this.tideInterval = 12.0;
+    this.tideTimer = 12.0;
+    this.tideDir = 1; // +1 = FLOOD (right), -1 = EBB (left)
+    this.tideStrength = 1; // smoothly lerped current velocity factor
+
     this.input = { left: false, right: false, up: false, down: false, plungerA: false, plungerB: false };
     this.plungerState = { left: 0, right: 0 };
     this.touchStick = { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0, dx: 0, dy: 0 };
@@ -217,6 +223,9 @@ class GameEngine {
     this.nextPulseNode = 'A';
     this.nodePulseWaves = [];
     this.resetPinLock(true);
+    this.tideTimer = this.tideInterval;
+    this.tideDir = 1;
+    this.tideStrength = 1;
 
     // Seed initial pearls so the arena feels alive immediately
     for (let i = 0; i < 6; i++) this.spawnPearl();
@@ -428,6 +437,19 @@ class GameEngine {
       }
     }
 
+    // Periodic Ebb & Flood tidal current reversal
+    this.tideTimer -= dt;
+    if (this.tideTimer <= 0) {
+      this.tideTimer = this.tideInterval;
+      this.tideDir *= -1;
+      const label = this.tideDir > 0 ? 'FLOOD CURRENT ⟶' : '⟵ EBB CURRENT';
+      const color = this.tideDir > 0 ? COLORS.south : COLORS.north;
+      this.floatingTexts.push(new FloatingText(this.bounds.w * 0.5, this.bounds.h * 0.24, label, color));
+      this.sound.flip(this.tideDir > 0 ? POLARITY.SOUTH : POLARITY.NORTH);
+    }
+    this.tideStrength += (this.tideDir - this.tideStrength) * (1 - Math.exp(-2.2 * dt));
+    const currentForce = this.tideStrength * 52; // px/s² horizontal push
+
     // Spawning
     this.pearlSpawnTimer -= dt;
     if (this.pearlSpawnTimer <= 0) {
@@ -441,7 +463,8 @@ class GameEngine {
       this.mineSpawnTimer = Math.max(0.95, 2.4 - this.wave * 0.14);
     }
 
-    // Player update (keyboard + touch joystick)
+    // Player update (keyboard + touch joystick + tidal current)
+    this.player.vx += currentForce * 0.85 * dt;
     if (this.touchStick.active && Math.hypot(this.touchStick.dx, this.touchStick.dy) > 0.08) {
       this.player.vx += this.touchStick.dx * CONFIG.player.accel * dt;
       this.player.vy += this.touchStick.dy * CONFIG.player.accel * dt;
@@ -556,6 +579,7 @@ class GameEngine {
         }
       }
 
+      p.vx += currentForce * 0.65 * dt;
       p.update(dt, this.bounds);
 
       // Collect
@@ -612,6 +636,7 @@ class GameEngine {
         }
       }
 
+      m.vx += currentForce * 0.55 * dt;
       m.update(dt, this.bounds);
 
       // Player collision
@@ -678,7 +703,35 @@ class GameEngine {
     }
 
     // Bioluminescent underwater reef backdrop (rocks, kelp, glowing corals, solenoid pylons, spores)
-    this.reef.draw(ctx, this.time);
+    this.reef.draw(ctx, this.time, this.tideStrength);
+
+    // Subtle Ebb / Flood current badge during gameplay
+    if (this.state === 'playing') {
+      const isFlood = this.tideDir > 0;
+      const color = isFlood ? COLORS.south : COLORS.north;
+      const progress = 1 - Math.max(0, this.tideTimer / this.tideInterval);
+      const bx = w * 0.5;
+      const by = w < 720 ? 114 : 84;
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 25, 41, 0.75)';
+      ctx.strokeStyle = isFlood ? 'rgba(56, 189, 248, 0.4)' : 'rgba(255, 107, 107, 0.4)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx - 68, by - 11, 136, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.font = '800 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isFlood ? 'FLOOD TIDE ⟶' : '⟵ EBB TIDE', bx, by - 1);
+
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.7;
+      ctx.fillRect(bx - 52, by + 7, 104 * progress, 2.5);
+      ctx.restore();
+    }
 
     // 2-Node Magnetic Solenoid System with connected animated plungers & timed pulse indicator
     const pulseProgress = 1 - Math.max(0, Math.min(1, this.nodePulseTimer / this.nodePulseInterval));

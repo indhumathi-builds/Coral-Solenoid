@@ -407,4 +407,125 @@ class ReefEnvironment {
     ctx.fill();
     ctx.restore();
   }
+
+  drawSolenoidNodes(ctx, time, player) {
+    const { w, h } = this.bounds;
+    const isSmall = w < 640;
+    const housingW = isSmall ? 34 : 52;
+    const housingH = isSmall ? 78 : 112;
+    const centerY = h * 0.5;
+    const marginX = isSmall ? 8 : 18;
+
+    const nodes = [
+      {
+        label: 'NODE A',
+        pole: 'S',
+        polarity: POLARITY.SOUTH,
+        color: COLORS.south,
+        glow: COLORS.southGlow,
+        x: marginX,
+        dir: 1,
+      },
+      {
+        label: 'NODE B',
+        pole: 'N',
+        polarity: POLARITY.NORTH,
+        color: COLORS.north,
+        glow: COLORS.northGlow,
+        x: w - marginX - housingW,
+        dir: -1,
+      },
+    ];
+
+    const chargeRatio = player ? player.pulseCharge / 100 : 0.35;
+
+    for (const n of nodes) {
+      const active = player && player.polarity === n.polarity;
+      const pulse = Math.sin(time * 4.2 + (n.dir > 0 ? 0 : Math.PI)) * 0.5 + 0.5;
+      const strokeExt = (isSmall ? 14 : 26) + (active ? 16 + pulse * 8 : 4) + chargeRatio * 8;
+      const rodY = centerY;
+      const rodStartX = n.dir > 0 ? n.x + housingW : n.x;
+      const tipX = rodStartX + n.dir * strokeExt;
+
+      ctx.save();
+
+      // Subtle magnetic energy tether toward player when node is active
+      if (active && player) {
+        ctx.save();
+        ctx.strokeStyle = n.color;
+        ctx.globalAlpha = 0.18 + pulse * 0.1;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 8]);
+        ctx.lineDashOffset = -time * 40 * n.dir;
+        ctx.beginPath();
+        ctx.moveTo(tipX, rodY);
+        ctx.lineTo(player.x, player.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Connected plunger shaft
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = active ? n.color : 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.5;
+      const shaftH = isSmall ? 12 : 16;
+      const shaftX = n.dir > 0 ? rodStartX : tipX;
+      ctx.fillRect(shaftX, rodY - shaftH / 2, Math.abs(tipX - rodStartX), shaftH);
+      ctx.strokeRect(shaftX, rodY - shaftH / 2, Math.abs(tipX - rodStartX), shaftH);
+
+      // Plunger glowing head cap
+      ctx.beginPath();
+      ctx.arc(tipX, rodY, isSmall ? 9 : 12, 0, Math.PI * 2);
+      ctx.fillStyle = '#072438';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = n.color;
+      ctx.shadowColor = n.color;
+      ctx.shadowBlur = active ? 18 : 8;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 ${isSmall ? 9 : 11}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.pole, tipX, rodY + 0.5);
+
+      // Solenoid coil housing
+      ctx.fillStyle = 'rgba(7, 28, 45, 0.92)';
+      ctx.strokeStyle = active ? n.color : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = active ? 2.4 : 1.5;
+      ctx.shadowColor = n.color;
+      ctx.shadowBlur = active ? 20 : 6;
+      ctx.beginPath();
+      ctx.roundRect(n.x, centerY - housingH / 2, housingW, housingH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Coil winding bars
+      ctx.shadowBlur = active ? 10 : 0;
+      ctx.strokeStyle = n.color;
+      ctx.globalAlpha = active ? 0.95 : 0.42;
+      ctx.lineWidth = 3;
+      const windings = 5;
+      for (let i = 0; i < windings; i++) {
+        const wy = centerY - housingH * 0.34 + i * (housingH * 0.17);
+        ctx.beginPath();
+        ctx.moveTo(n.x + 7, wy);
+        ctx.lineTo(n.x + housingW - 7, wy);
+        ctx.stroke();
+      }
+
+      // Node label badge
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = active ? n.color : 'rgba(226, 232, 240, 0.78)';
+      ctx.font = `800 ${isSmall ? 9 : 11}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(n.label, n.x + housingW / 2, centerY - housingH / 2 - 12);
+
+      ctx.restore();
+    }
+  }
 }

@@ -307,11 +307,13 @@ class ReefEnvironment {
   }
 
   drawBranchCoral(ctx, c, time) {
-    const glow = 0.45 + Math.sin(time * 2.0 + c.phase) * 0.15;
+    const glow = 0.45 + Math.sin(time * 2.1 + c.phase) * 0.16;
     const drawBranch = (x, y, len, angle, depth) => {
       if (depth <= 0) return;
-      const nx = x + Math.sin(angle) * len;
-      const ny = y - Math.cos(angle) * len;
+      const sway = Math.sin(time * 1.15 + c.phase + depth) * 0.035;
+      const a = angle + sway;
+      const nx = x + Math.sin(a) * len;
+      const ny = y - Math.cos(a) * len;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(nx, ny);
@@ -320,11 +322,11 @@ class ReefEnvironment {
 
       if (depth === 1) {
         ctx.beginPath();
-        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+        ctx.arc(nx, ny, 3.2 + Math.sin(time * 3 + c.phase) * 0.6, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        drawBranch(nx, ny, len * 0.72, angle - 0.42, depth - 1);
-        drawBranch(nx, ny, len * 0.72, angle + 0.38, depth - 1);
+        drawBranch(nx, ny, len * 0.72, a - 0.42, depth - 1);
+        drawBranch(nx, ny, len * 0.72, a + 0.38, depth - 1);
       }
     };
 
@@ -502,6 +504,26 @@ class ReefEnvironment {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(n.pole, tipX, rodY + 0.5);
+
+      // Glowing radial aura around each solenoid housing (grows with activation & charge)
+      const auraR = (isSmall ? 54 : 78) + n.ext * 34 + chargeRatio * 18;
+      const aura = ctx.createRadialGradient(
+        n.x + housingW / 2,
+        centerY,
+        8,
+        n.x + housingW / 2,
+        centerY,
+        auraR
+      );
+      aura.addColorStop(0, n.glow);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalAlpha = active ? 0.55 + pulse * 0.2 : 0.24;
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(n.x + housingW / 2, centerY, auraR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       // Solenoid coil housing
       ctx.fillStyle = 'rgba(7, 28, 45, 0.92)';

@@ -379,11 +379,21 @@ class AmbientBubble {
   }
 
   draw(ctx) {
+    ctx.save();
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(186, 230, 253, ${this.alpha})`;
     ctx.lineWidth = 1;
     ctx.stroke();
+
+    // Subtle specular glint matching the reef lighting
+    if (this.r > 2.2) {
+      ctx.beginPath();
+      ctx.arc(this.x - this.r * 0.32, this.y - this.r * 0.32, this.r * 0.24, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha * 1.4})`;
+      ctx.fill();
+    }
+    ctx.restore();
   }
 }
 

@@ -32,6 +32,7 @@ window.addEventListener('DOMContentLoaded', () => {
     victoryLives: document.getElementById('victoryLives'),
     levelLockStatus: document.getElementById('levelLockStatus'),
     gameOverScreen: document.getElementById('gameOverScreen'),
+    gameOverEyebrow: document.getElementById('gameOverEyebrow'),
     startBest: document.getElementById('startBest'),
     finalScore: document.getElementById('finalScore'),
     finalBest: document.getElementById('finalBest'),
@@ -54,6 +55,10 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   document.getElementById('restartFromPauseBtn').addEventListener('click', () => game.startGame());
   document.getElementById('retryBtn').addEventListener('click', () => game.startGame());
+  const gameOverMenuBtn = document.getElementById('gameOverMenuBtn');
+  if (gameOverMenuBtn) {
+    gameOverMenuBtn.addEventListener('click', () => game.returnToMenu());
+  }
   ui.pauseBtn.addEventListener('click', () => game.togglePause());
 
   const titleSoundBtn = document.getElementById('titleSoundBtn');

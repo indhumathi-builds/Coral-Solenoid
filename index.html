@@ -176,7 +176,7 @@
     <!-- Game Over Screen -->
     <section id="gameOverScreen" class="overlay hidden">
       <div class="panel compact">
-        <div class="eyebrow">COIL OVERLOADED</div>
+        <div id="gameOverEyebrow" class="eyebrow">COIL OVERLOADED</div>
         <h2 class="panel-title">Game Over</h2>
         <div class="summary-grid">
           <div class="summary-box">
@@ -188,11 +188,14 @@
             <span id="finalBest" class="summary-val accent-gold">0</span>
           </div>
           <div class="summary-box">
-            <span class="stat-label">WAVE</span>
+            <span class="stat-label">LEVEL</span>
             <span id="finalWave" class="summary-val">1</span>
           </div>
         </div>
-        <button id="retryBtn" class="primary-btn" type="button">Play Again</button>
+        <div class="btn-row">
+          <button id="retryBtn" class="primary-btn" type="button">Retry</button>
+          <button id="gameOverMenuBtn" class="secondary-btn" type="button">Main Menu</button>
+        </div>
       </div>
     </section>
   </div>

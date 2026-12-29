@@ -16,6 +16,9 @@ class GameEngine {
 
     this.score = 0;
     this.elapsedTime = 0;
+    this.levelDuration = 60;
+    this.timeRemaining = this.levelDuration;
+    this.gameOverReason = 'COIL OVERLOADED';
     this.bestScore = Number(localStorage.getItem(CONFIG.storageKey) || 0);
     this.level2Unlocked = localStorage.getItem('coral_solenoid_l2_unlocked_v1') === 'true';
     this.level1CompletedThisRun = false;
@@ -215,6 +218,9 @@ class GameEngine {
     this.state = 'playing';
     this.score = 0;
     this.elapsedTime = 0;
+    this.levelDuration = 60;
+    this.timeRemaining = this.levelDuration;
+    this.gameOverReason = 'COIL OVERLOADED';
     this.level1CompletedThisRun = false;
     this.combo = 1;
     this.comboTimer = 0;
@@ -251,6 +257,7 @@ class GameEngine {
     this.sound.ensureContext();
     this.level2Unlocked = true;
     this.wave = this.nextWaveTarget || this.wave + 1;
+    this.timeRemaining = this.levelDuration;
     this.barrierSpawnTimer = 2.2;
     this.resetPinLock(false);
     this.state = 'playing';
@@ -572,6 +579,14 @@ class GameEngine {
     if (this.state !== 'playing') return;
 
     this.elapsedTime += dt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    if (this.timeRemaining <= 0) {
+      this.gameOverReason = "TIME'S UP!";
+      this.state = 'gameover';
+      this.sound.hit();
+      this.syncUI();
+      return;
+    }
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
 
     // Combo decay
@@ -1071,7 +1086,7 @@ class GameEngine {
     this.ui.startBest.textContent = String(this.bestScore);
 
     if (this.ui.timerValue) {
-      const totalSec = Math.floor(this.elapsedTime || 0);
+      const totalSec = Math.ceil(Math.max(0, this.timeRemaining || 0));
       const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const secs = String(totalSec % 60).padStart(2, '0');
       this.ui.timerValue.textContent = `${mins}:${secs}`;
@@ -1132,7 +1147,7 @@ class GameEngine {
     if (this.ui.levelVictoryScreen) {
       this.ui.levelVictoryScreen.classList.toggle('hidden', this.state !== 'level_victory');
       if (this.state === 'level_victory') {
-        const totalSec = Math.floor(this.elapsedTime || 0);
+        const totalSec = Math.ceil(Math.max(0, this.timeRemaining || 0));
         const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
         const secs = String(totalSec % 60).padStart(2, '0');
         if (this.ui.victoryEyebrow) this.ui.victoryEyebrow.textContent = `LEVEL ${this.wave} COMPLETE`;
@@ -1159,6 +1174,9 @@ class GameEngine {
     }
 
     if (this.state === 'gameover') {
+      if (this.ui.gameOverEyebrow) {
+        this.ui.gameOverEyebrow.textContent = this.player.shield <= 0 ? 'OUT OF LIVES' : (this.gameOverReason || 'COIL OVERLOADED');
+      }
       this.ui.finalScore.textContent = String(this.score);
       this.ui.finalBest.textContent = String(this.bestScore);
       this.ui.finalWave.textContent = String(this.wave);

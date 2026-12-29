@@ -52,6 +52,8 @@ class GameEngine {
     this.player = new Player(this.bounds.w / 2, this.bounds.h / 2);
     this.pearls = [];
     this.mines = [];
+    this.barriers = [];
+    this.barrierSpawnTimer = 5.5;
     this.particles = [];
     this.floatingTexts = [];
     this.bubbles = Array.from({ length: 34 }, () => new AmbientBubble(this.bounds.w, this.bounds.h));
@@ -213,6 +215,8 @@ class GameEngine {
     this.pulseWave = null;
     this.pearls = [];
     this.mines = [];
+    this.barriers = [];
+    this.barrierSpawnTimer = 5.5;
     this.particles = [];
     this.floatingTexts = [];
     this.player = new Player(this.bounds.w / 2, this.bounds.h / 2);
@@ -404,6 +408,18 @@ class GameEngine {
     this.pearls.push(new Pearl(pos.x, pos.y, Math.cos(angle) * spd, Math.sin(angle) * spd, kind));
   }
 
+  spawnBarrier() {
+    if (this.barriers.length >= 2) return;
+    const dir = this.tideDir >= 0 ? 1 : -1;
+    const width = 26;
+    const height = Math.min(180, Math.max(105, this.bounds.h * 0.24));
+    const startX = dir > 0 ? -width : this.bounds.w + width;
+    const marginY = height * 0.65 + 75;
+    const y = marginY + Math.random() * Math.max(40, this.bounds.h - marginY * 2);
+    const speed = (105 + this.wave * 10) * dir;
+    this.barriers.push(new TideBarrier(startX, y, width, height, speed));
+  }
+
   spawnMine() {
     const maxMines = Math.min(12, 3 + this.wave);
     if (this.mines.length >= maxMines) return;
@@ -461,6 +477,12 @@ class GameEngine {
     if (this.mineSpawnTimer <= 0) {
       this.spawnMine();
       this.mineSpawnTimer = Math.max(0.95, 2.4 - this.wave * 0.14);
+    }
+
+    this.barrierSpawnTimer -= dt;
+    if (this.barrierSpawnTimer <= 0) {
+      this.spawnBarrier();
+      this.barrierSpawnTimer = Math.max(4.5, 8.5 - this.wave * 0.35);
     }
 
     // Player update (keyboard + touch joystick + tidal current)
@@ -680,6 +702,42 @@ class GameEngine {
       }
     }
 
+    // Update moving calcifying tide barriers & player collision
+    for (let i = this.barriers.length - 1; i >= 0; i--) {
+      const b = this.barriers[i];
+      b.update(dt);
+      if (b.isActive()) {
+        // Circle-vs-AABB collision with player
+        const closestX = Math.max(b.x - b.w / 2, Math.min(this.player.x, b.x + b.w / 2));
+        const closestY = Math.max(b.y - b.h / 2, Math.min(this.player.y, b.y + b.h / 2));
+        const dx = this.player.x - closestX;
+        const dy = this.player.y - closestY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < this.player.radius) {
+          const nx = dist > 0 ? dx / dist : b.vx >= 0 ? 1 : -1;
+          const ny = dist > 0 ? dy / dist : 0;
+          this.player.vx = nx * 280;
+          this.player.vy = ny * 200;
+
+          if (this.player.invulnTimer <= 0) {
+            this.player.shield -= 1;
+            this.player.invulnTimer = CONFIG.player.invulnTime;
+            this.combo = 1;
+            this.shake = 14;
+            this.sound.hit();
+            this.spawnBurst(closestX, closestY, COLORS.gold, 16, 180);
+            if (this.player.shield <= 0) {
+              this.state = 'gameover';
+            }
+            this.syncUI();
+          }
+        }
+      }
+      if (b.isOffscreen(this.bounds)) {
+        this.barriers.splice(i, 1);
+      }
+    }
+
     // Particles & floating text
     for (let i = this.particles.length - 1; i >= 0; i--) {
       this.particles[i].update(dt);
@@ -791,6 +849,7 @@ class GameEngine {
     }
 
     // Entities
+    for (const b of this.barriers) b.draw(ctx, this.time, this.bounds);
     for (const p of this.pearls) p.draw(ctx, this.time);
     for (const m of this.mines) m.draw(ctx);
     if (this.state !== 'menu') {

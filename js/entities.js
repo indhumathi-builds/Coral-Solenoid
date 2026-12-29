@@ -386,3 +386,104 @@ class AmbientBubble {
     ctx.stroke();
   }
 }
+
+class TideBarrier {
+  constructor(x, y, width, height, vx) {
+    this.x = x;
+    this.y = y;
+    this.w = width;
+    this.h = height;
+    this.vx = vx;
+    this.warningTimer = 1.1;
+    this.phase = Math.random() * Math.PI * 2;
+  }
+
+  isActive() {
+    return this.warningTimer <= 0;
+  }
+
+  isOffscreen(bounds) {
+    return this.x + this.w < -80 || this.x - this.w > bounds.w + 80;
+  }
+
+  update(dt) {
+    if (this.warningTimer > 0) {
+      this.warningTimer = Math.max(0, this.warningTimer - dt);
+      return;
+    }
+    this.x += this.vx * dt;
+  }
+
+  draw(ctx, time, bounds) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 8 + this.phase);
+
+    if (!this.isActive()) {
+      // Glowing pre-arrival warning lane
+      const warnX = this.vx > 0 ? 18 : bounds.w - 18;
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.35 + pulse * 0.5})`;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, this.y);
+      ctx.lineTo(bounds.w, this.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Warning diamond marker on incoming edge
+      ctx.translate(warnX, this.y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + pulse * 0.5})`;
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-10, -10, 20, 20);
+      ctx.strokeRect(-10, -10, 20, 20);
+      ctx.restore();
+      return;
+    }
+
+    const left = this.x - this.w / 2;
+    const top = this.y - this.h / 2;
+
+    ctx.save();
+    // Outer warning aura
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 12 + pulse * 10;
+
+    // Calcified crystalline body
+    const grad = ctx.createLinearGradient(left, top, left + this.w, top + this.h);
+    grad.addColorStop(0, '#475569');
+    grad.addColorStop(0.5, '#cbd5e1');
+    grad.addColorStop(1, '#334155');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = `rgba(251, 191, 36, ${0.6 + pulse * 0.4})`;
+    ctx.lineWidth = 2.4;
+
+    ctx.beginPath();
+    ctx.roundRect(left, top, this.w, this.h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing diagonal warning stripes
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = `rgba(255, 107, 107, ${0.32 + pulse * 0.35})`;
+    const stripes = 3;
+    for (let i = 0; i < stripes; i++) {
+      const sy = top + 14 + i * ((this.h - 28) / Math.max(1, stripes - 1));
+      ctx.beginPath();
+      ctx.roundRect(left + 5, sy - 4, this.w - 10, 8, 3);
+      ctx.fill();
+    }
+
+    // End-cap caution nodes
+    ctx.fillStyle = COLORS.gold;
+    ctx.shadowColor = COLORS.gold;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(this.x, top + 6, 4.5, 0, Math.PI * 2);
+    ctx.arc(this.x, top + this.h - 6, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}

@@ -32,6 +32,14 @@ class GameEngine {
     this.nextPulseNode = 'A'; // alternates 'A' (left/south) and 'B' (right/north)
     this.nodePulseWaves = [];
 
+    // Interactive pin-lock sequence state
+    this.pinLock = {
+      sequence: ['A', 'B', 'A'],
+      progress: 0,
+      solvedFlash: 0,
+      errorFlash: 0,
+    };
+
     this.input = { left: false, right: false, up: false, down: false, plungerA: false, plungerB: false };
     this.plungerState = { left: 0, right: 0 };
     this.touchStick = { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0, dx: 0, dy: 0 };
@@ -89,11 +97,17 @@ class GameEngine {
       if (code === 'KeyW' || code === 'ArrowUp') this.input.up = true;
       if (code === 'KeyS' || code === 'ArrowDown') this.input.down = true;
       if (code === 'KeyQ' || code === 'Digit1') {
-        if (!this.input.plungerA && this.state === 'playing') this.sound.flip(POLARITY.SOUTH);
+        if (!this.input.plungerA && this.state === 'playing') {
+          this.sound.flip(POLARITY.SOUTH);
+          this.registerPinInput('A');
+        }
         this.input.plungerA = true;
       }
       if (code === 'KeyR' || code === 'Digit2') {
-        if (!this.input.plungerB && this.state === 'playing') this.sound.flip(POLARITY.NORTH);
+        if (!this.input.plungerB && this.state === 'playing') {
+          this.sound.flip(POLARITY.NORTH);
+          this.registerPinInput('B');
+        }
         this.input.plungerB = true;
       }
 
@@ -202,6 +216,7 @@ class GameEngine {
     this.nodePulseTimer = 2.6;
     this.nextPulseNode = 'A';
     this.nodePulseWaves = [];
+    this.resetPinLock(true);
 
     // Seed initial pearls so the arena feels alive immediately
     for (let i = 0; i < 6; i++) this.spawnPearl();
@@ -229,6 +244,43 @@ class GameEngine {
     this.sound.flip(next);
     this.spawnBurst(this.player.x, this.player.y, this.player.color(), 10, 120);
     this.syncUI();
+  }
+
+  resetPinLock(isStart = false) {
+    const len = isStart ? 3 : Math.min(5, 3 + Math.floor((this.wave - 1) / 2));
+    const seq = [];
+    for (let i = 0; i < len; i++) {
+      seq.push(Math.random() < 0.5 ? 'A' : 'B');
+    }
+    this.pinLock.sequence = seq;
+    this.pinLock.progress = 0;
+  }
+
+  registerPinInput(nodeId) {
+    const expected = this.pinLock.sequence[this.pinLock.progress];
+    const centerX = this.bounds.w * 0.5;
+    const panelY = this.bounds.h - (this.bounds.w < 720 ? 112 : 48);
+
+    if (nodeId === expected) {
+      this.pinLock.progress += 1;
+      const color = nodeId === 'A' ? COLORS.south : COLORS.north;
+      this.spawnBurst(centerX, panelY, color, 8, 110);
+      this.sound.collect(this.pinLock.progress, false);
+
+      if (this.pinLock.progress >= this.pinLock.sequence.length) {
+        this.pinLock.solvedFlash = 0.85;
+        this.player.pulseCharge = Math.min(100, this.player.pulseCharge + 30);
+        this.addScore(400, centerX, panelY - 26, 'PIN-LOCK +400', COLORS.gold);
+        this.spawnBurst(centerX, panelY, COLORS.gold, 22, 210);
+        this.sound.collect(6, true);
+        this.shake = Math.max(this.shake, 6);
+        this.resetPinLock(false);
+      }
+    } else if (this.pinLock.progress > 0) {
+      this.pinLock.errorFlash = 0.45;
+      this.pinLock.progress = 0;
+      this.sound.mineCrash();
+    }
   }
 
   fireNodePulse(nodeId) {
@@ -419,6 +471,9 @@ class GameEngine {
       nw.r = 18 + progress * nw.maxR;
       if (nw.life <= 0) this.nodePulseWaves.splice(i, 1);
     }
+
+    if (this.pinLock.solvedFlash > 0) this.pinLock.solvedFlash = Math.max(0, this.pinLock.solvedFlash - dt);
+    if (this.pinLock.errorFlash > 0) this.pinLock.errorFlash = Math.max(0, this.pinLock.errorFlash - dt);
 
     // Apply magnetic force from activated plungers to pearls and mines
     const nodeY = this.bounds.h * 0.5;
@@ -653,7 +708,12 @@ class GameEngine {
       ctx.globalAlpha = a * 0.35;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.restore();
+      // Interactive pin-lock panel showing magnetic pulse sequence
+    if (this.state !== 'menu') {
+      this.reef.drawPinLocks(ctx, this.time, this.pinLock);
+    }
+
+    ctx.restore();
     }
 
     // Ambient bubbles
@@ -669,7 +729,12 @@ class GameEngine {
       ctx.globalAlpha = a;
       ctx.lineWidth = 6 * a + 2;
       ctx.stroke();
-      ctx.restore();
+      // Interactive pin-lock panel showing magnetic pulse sequence
+    if (this.state !== 'menu') {
+      this.reef.drawPinLocks(ctx, this.time, this.pinLock);
+    }
+
+    ctx.restore();
     }
 
     // Entities
@@ -697,7 +762,17 @@ class GameEngine {
       ctx.strokeStyle = this.player.color();
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.restore();
+      // Interactive pin-lock panel showing magnetic pulse sequence
+    if (this.state !== 'menu') {
+      this.reef.drawPinLocks(ctx, this.time, this.pinLock);
+    }
+
+    ctx.restore();
+    }
+
+    // Interactive pin-lock panel showing magnetic pulse sequence
+    if (this.state !== 'menu') {
+      this.reef.drawPinLocks(ctx, this.time, this.pinLock);
     }
 
     ctx.restore();

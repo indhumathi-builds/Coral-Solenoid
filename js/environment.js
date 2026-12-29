@@ -551,4 +551,74 @@ class ReefEnvironment {
       ctx.restore();
     }
   }
+
+  drawPinLocks(ctx, time, pinLock) {
+    if (!pinLock || !pinLock.sequence.length) return;
+    const { w, h } = this.bounds;
+    const isSmall = w < 720;
+    const count = pinLock.sequence.length;
+    const spacing = isSmall ? 34 : 42;
+    const totalW = (count - 1) * spacing;
+    const panelW = totalW + 76;
+    const panelH = 44;
+    const cx = w * 0.5 + (pinLock.errorFlash > 0 ? Math.sin(time * 55) * 6 : 0);
+    const cy = h - (isSmall ? 112 : 44);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Housing bar
+    ctx.fillStyle = 'rgba(5, 25, 41, 0.82)';
+    ctx.strokeStyle =
+      pinLock.solvedFlash > 0
+        ? COLORS.gold
+        : pinLock.errorFlash > 0
+          ? COLORS.north
+          : 'rgba(125, 211, 252, 0.28)';
+    ctx.lineWidth = pinLock.solvedFlash > 0 ? 2.5 : 1.5;
+    ctx.shadowColor = pinLock.solvedFlash > 0 ? COLORS.gold : 'transparent';
+    ctx.shadowBlur = pinLock.solvedFlash > 0 ? 18 : 0;
+    ctx.beginPath();
+    ctx.roundRect(-panelW / 2, -panelH / 2, panelW, panelH, 22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Label
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+    ctx.font = '800 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PIN-LOCK SEQUENCE', 0, -panelH / 2 - 7);
+
+    // Pins
+    for (let i = 0; i < count; i++) {
+      const node = pinLock.sequence[i];
+      const locked = i < pinLock.progress;
+      const isNext = i === pinLock.progress;
+      const color = node === 'A' ? COLORS.south : COLORS.north;
+      const px = -totalW / 2 + i * spacing;
+      const py = locked ? -3 : 1;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, isNext ? 12 + Math.sin(time * 6) * 1.2 : 11, 0, Math.PI * 2);
+      ctx.fillStyle = locked ? color : 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = locked ? '#ffffff' : color;
+      ctx.lineWidth = isNext ? 2.6 : 1.8;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = locked || isNext ? 12 : 0;
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = locked ? '#02131f' : color;
+      ctx.font = '900 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(node, px, py + 0.5);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
 }

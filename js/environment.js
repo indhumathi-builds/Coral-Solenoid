@@ -79,16 +79,46 @@ class ReefEnvironment {
 
     // Floating bioluminescent plankton / spores
     this.spores = [];
-    const sporeCount = Math.min(48, Math.max(24, Math.floor(w / 32)));
+    const sporeCount = Math.min(54, Math.max(28, Math.floor(w / 28)));
     for (let i = 0; i < sporeCount; i++) {
       this.spores.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 1 + Math.random() * 2.2,
-        speed: 6 + Math.random() * 12,
+        r: 1 + Math.random() * 2.4,
+        speed: 8 + Math.random() * 14,
         phase: Math.random() * Math.PI * 2,
         color: i % 3 === 0 ? '#38bdf8' : i % 3 === 1 ? '#ff8a80' : '#a78bfa',
       });
+    }
+
+    // Horizontal drifting water particles (current & marine snow)
+    this.waterParticles = [];
+    const wpCount = Math.min(60, Math.max(30, Math.floor(w / 24)));
+    for (let i = 0; i < wpCount; i++) {
+      this.waterParticles.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        len: 4 + Math.random() * 10,
+        speed: 18 + Math.random() * 34,
+        alpha: 0.06 + Math.random() * 0.14,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // Vent bubbles rising directly from pylons and coral clusters
+    this.ventBubbles = [];
+    for (const s of this.structures) {
+      for (let i = 0; i < 4; i++) {
+        this.ventBubbles.push({
+          originX: s.x + (Math.random() - 0.5) * 20,
+          originY: h - s.height - 6,
+          offset: Math.random() * 1,
+          speed: 0.14 + Math.random() * 0.12,
+          r: 2 + Math.random() * 3.2,
+          phase: Math.random() * Math.PI * 2,
+          color: s.color,
+        });
+      }
     }
   }
 
@@ -124,17 +154,24 @@ class ReefEnvironment {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Caustic light shafts
-    for (let i = 0; i < 4; i++) {
-      const rx = w * (0.14 + i * 0.24) + Math.sin(time * 0.35 + i) * 38;
-      const beam = ctx.createLinearGradient(rx, 0, rx + 70, h * 0.85);
-      beam.addColorStop(0, 'rgba(125, 211, 252, 0.08)');
+    // 2. Surface underwater shimmer & caustic light shafts
+    const shimmer = ctx.createRadialGradient(w * 0.5, -h * 0.12, 40, w * 0.5, -h * 0.12, w * 0.72);
+    shimmer.addColorStop(0, `rgba(125, 211, 252, ${0.14 + Math.sin(time * 0.9) * 0.03})`);
+    shimmer.addColorStop(1, 'rgba(125, 211, 252, 0)');
+    ctx.fillStyle = shimmer;
+    ctx.fillRect(0, 0, w, h * 0.65);
+
+    for (let i = 0; i < 5; i++) {
+      const rx = w * (0.1 + i * 0.2) + Math.sin(time * 0.35 + i * 1.1) * 44;
+      const beamAlpha = 0.055 + Math.sin(time * 0.8 + i) * 0.025;
+      const beam = ctx.createLinearGradient(rx, 0, rx + 70, h * 0.88);
+      beam.addColorStop(0, `rgba(125, 211, 252, ${beamAlpha})`);
       beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
       ctx.fillStyle = beam;
       ctx.beginPath();
       ctx.moveTo(rx - 45, 0);
       ctx.lineTo(rx + 65, 0);
-      ctx.lineTo(rx + 195, h);
+      ctx.lineTo(rx + 210, h);
       ctx.lineTo(rx - 15, h);
       ctx.closePath();
       ctx.fill();
@@ -167,8 +204,19 @@ class ReefEnvironment {
       ctx.restore();
     }
 
-    // 7. Glowing corals
+    // 7. Glowing corals with ambient bioluminescent halo
     for (const c of this.corals) {
+      const halo = ctx.createRadialGradient(c.x, c.baseY - c.size * 0.45, 4, c.x, c.baseY - c.size * 0.45, c.size * 1.35);
+      halo.addColorStop(0, c.color);
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalAlpha = 0.08 + Math.sin(time * 1.8 + c.phase) * 0.03;
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(c.x, c.baseY - c.size * 0.45, c.size * 1.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       if (c.type === 'branch') {
         this.drawBranchCoral(ctx, c, time);
       } else {
@@ -176,7 +224,38 @@ class ReefEnvironment {
       }
     }
 
-    // 8. Drifting bioluminescent spores
+    // 8. Rising vent bubbles from solenoid pylons
+    for (const vb of this.ventBubbles) {
+      const t = (vb.offset + time * vb.speed) % 1;
+      const x = vb.originX + Math.sin(time * 2.2 + vb.phase + t * 8) * 14;
+      const y = vb.originY - t * (h * 0.58);
+      const a = (1 - t) * 0.42;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = vb.color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x, y, vb.r * (0.65 + t * 0.65), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 9. Moving water current particles (marine snow streaks)
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const wp of this.waterParticles) {
+      const x = (wp.x + time * wp.speed) % (w + 40) - 20;
+      const y = wp.y + Math.sin(time * 1.1 + wp.phase) * 12;
+      ctx.strokeStyle = `rgba(186, 230, 253, ${wp.alpha})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + wp.len, y + Math.sin(time * 1.1 + wp.phase) * 1.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 10. Drifting bioluminescent spores
     for (const sp of this.spores) {
       const x = sp.x + Math.sin(time * 0.8 + sp.phase) * 14;
       const y = (sp.y - time * sp.speed) % h;

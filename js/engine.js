@@ -408,6 +408,54 @@ class GameEngine {
     this.pearls.push(new Pearl(pos.x, pos.y, Math.cos(angle) * spd, Math.sin(angle) * spd, kind));
   }
 
+  resolveCircleRect(circle, rect, bounce = 0.7) {
+    const halfW = rect.w / 2;
+    const halfH = rect.h / 2;
+    const cx = Math.max(rect.x - halfW, Math.min(circle.x, rect.x + halfW));
+    const cy = Math.max(rect.y - halfH, Math.min(circle.y, rect.y + halfH));
+    const dx = circle.x - cx;
+    const dy = circle.y - cy;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist >= circle.radius) return null;
+
+    const nx = dist > 0.001 ? dx / dist : rect.vx >= 0 ? 1 : -1;
+    const ny = dist > 0.001 ? dy / dist : 0;
+    const overlap = circle.radius - dist;
+
+    // Push object completely outside the barrier
+    circle.x += nx * overlap;
+    circle.y += ny * overlap;
+
+    const vn = circle.vx * nx + circle.vy * ny;
+    if (vn < 0) {
+      circle.vx -= (1 + bounce) * vn * nx;
+      circle.vy -= (1 + bounce) * vn * ny;
+    }
+    return { nx, ny, cx, cy };
+  }
+
+  resolveCircleStatic(circle, fixed, bounce = 0.7) {
+    const dx = circle.x - fixed.x;
+    const dy = circle.y - fixed.y;
+    const dist = Math.hypot(dx, dy) || 0.001;
+    const minDist = circle.radius + fixed.r;
+    if (dist >= minDist) return false;
+
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const overlap = minDist - dist;
+    circle.x += nx * overlap;
+    circle.y += ny * overlap;
+
+    const vn = circle.vx * nx + circle.vy * ny;
+    if (vn < 0) {
+      circle.vx -= (1 + bounce) * vn * nx;
+      circle.vy -= (1 + bounce) * vn * ny;
+    }
+    return true;
+  }
+
   spawnBarrier() {
     if (this.barriers.length >= 2) return;
     const dir = this.tideDir >= 0 ? 1 : -1;
@@ -702,39 +750,83 @@ class GameEngine {
       }
     }
 
-    // Update moving calcifying tide barriers & player collision
+    // Update moving calcifying tide barriers & resolve collisions (prevent overlapping)
     for (let i = this.barriers.length - 1; i >= 0; i--) {
       const b = this.barriers[i];
       b.update(dt);
       if (b.isActive()) {
-        // Circle-vs-AABB collision with player
-        const closestX = Math.max(b.x - b.w / 2, Math.min(this.player.x, b.x + b.w / 2));
-        const closestY = Math.max(b.y - b.h / 2, Math.min(this.player.y, b.y + b.h / 2));
-        const dx = this.player.x - closestX;
-        const dy = this.player.y - closestY;
-        const dist = Math.hypot(dx, dy);
-        if (dist < this.player.radius) {
-          const nx = dist > 0 ? dx / dist : b.vx >= 0 ? 1 : -1;
-          const ny = dist > 0 ? dy / dist : 0;
-          this.player.vx = nx * 280;
-          this.player.vy = ny * 200;
-
+        // Player vs Barrier (positional separation + damage)
+        const hitPlayer = this.resolveCircleRect(this.player, b, 0.4);
+        if (hitPlayer) {
+          this.player.vx += hitPlayer.nx * 240;
+          this.player.vy += hitPlayer.ny * 140;
           if (this.player.invulnTimer <= 0) {
             this.player.shield -= 1;
             this.player.invulnTimer = CONFIG.player.invulnTime;
             this.combo = 1;
             this.shake = 14;
             this.sound.hit();
-            this.spawnBurst(closestX, closestY, COLORS.gold, 16, 180);
+            this.spawnBurst(hitPlayer.cx, hitPlayer.cy, COLORS.gold, 16, 180);
             if (this.player.shield <= 0) {
               this.state = 'gameover';
             }
             this.syncUI();
           }
         }
+
+        // Pearls vs Barrier (solid bounce, no overlap)
+        for (const p of this.pearls) {
+          this.resolveCircleRect(p, b, 0.75);
+        }
+
+        // Mines vs Barrier (solid bounce, no overlap)
+        for (const m of this.mines) {
+          const hitMine = this.resolveCircleRect(m, b, 0.85);
+          if (hitMine && m.repelledTimer <= 0) {
+            this.spawnBurst(hitMine.cx, hitMine.cy, COLORS.gold, 5, 80);
+          }
+        }
       }
       if (b.isOffscreen(this.bounds)) {
         this.barriers.splice(i, 1);
+      }
+    }
+
+    // Plunger head caps vs Player, Pearls, and Mines (solid contact, no overlap)
+    const isSmall = this.bounds.w < 640;
+    const housingW = isSmall ? 34 : 52;
+    const marginX = isSmall ? 8 : 18;
+    const capR = isSmall ? 9 : 12;
+    const extA = (isSmall ? 14 : 26) + (this.plungerState.left > 0.1 ? 10 : 4) + this.plungerState.left * (isSmall ? 52 : 92);
+    const extB = (isSmall ? 14 : 26) + (this.plungerState.right > 0.1 ? 10 : 4) + this.plungerState.right * (isSmall ? 52 : 92);
+    const plungerCaps = [
+      { x: marginX + housingW + extA, y: this.bounds.h * 0.5, r: capR },
+      { x: this.bounds.w - marginX - housingW - extB, y: this.bounds.h * 0.5, r: capR },
+    ];
+    for (const cap of plungerCaps) {
+      this.resolveCircleStatic(this.player, cap, 0.5);
+      for (const p of this.pearls) this.resolveCircleStatic(p, cap, 0.8);
+      for (const m of this.mines) this.resolveCircleStatic(m, cap, 0.9);
+    }
+
+    // Prevent pearl-to-pearl overlap
+    for (let i = 0; i < this.pearls.length; i++) {
+      for (let j = i + 1; j < this.pearls.length; j++) {
+        const a = this.pearls[i];
+        const b = this.pearls[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        const minDist = a.radius + b.radius + 2;
+        if (dist < minDist) {
+          const overlap = (minDist - dist) * 0.5;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+        }
       }
     }
 

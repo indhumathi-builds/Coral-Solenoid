@@ -144,6 +144,129 @@ body {
   border-color: rgba(251, 191, 36, 0.45);
 }
 
+/* Live Objectives Panel */
+.objectives-panel {
+  position: absolute;
+  top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 4;
+  min-width: 158px;
+}
+
+.obj-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+}
+
+.obj-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.obj-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.obj-seq {
+  display: flex;
+  gap: 4px;
+}
+
+.obj-step {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 900;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 14, 24, 0.8);
+  color: var(--muted);
+}
+
+.obj-step.a {
+  border-color: rgba(56, 189, 248, 0.7);
+  color: var(--cyan);
+}
+
+.obj-step.b {
+  border-color: rgba(255, 107, 107, 0.7);
+  color: var(--coral);
+}
+
+.obj-step.done.a {
+  background: var(--cyan);
+  color: #02131f;
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+.obj-step.done.b {
+  background: var(--coral);
+  color: #02131f;
+  box-shadow: 0 0 8px var(--coral);
+}
+
+.obj-step.next {
+  transform: scale(1.12);
+  border-width: 2px;
+}
+
+.obj-nodes {
+  display: flex;
+  gap: 5px;
+}
+
+.obj-node {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 14, 24, 0.75);
+  color: var(--muted);
+  transition: background 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
+}
+
+.obj-node.active-a {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #02131f;
+  box-shadow: 0 0 10px var(--cyan);
+}
+
+.obj-node.active-b {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #02131f;
+  box-shadow: 0 0 10px var(--coral);
+}
+
+@media (max-width: 720px) {
+  .objectives-panel {
+    top: auto;
+    bottom: max(106px, calc(env(safe-area-inset-bottom) + 94px));
+    right: max(10px, env(safe-area-inset-right));
+    min-width: 136px;
+    padding: 6px 9px;
+  }
+}
+
 .polarity-badge {
   display: inline-flex;
   align-items: center;

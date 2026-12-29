@@ -1028,6 +1028,28 @@ class GameEngine {
       this.ui.hudPinValue.textContent = `PIN ${this.pinLock.progress}/${this.pinLock.sequence.length}`;
     }
 
+    // Live Objectives panel updates automatically
+    if (this.ui.objectivesPanel) {
+      this.ui.objectivesPanel.classList.toggle('hidden', this.state !== 'playing');
+    }
+    if (this.ui.objSequence) {
+      this.ui.objSequence.innerHTML = '';
+      this.pinLock.sequence.forEach((node, idx) => {
+        const chip = document.createElement('span');
+        const cls = node === 'A' ? 'a' : 'b';
+        const stateCls = idx < this.pinLock.progress ? 'done' : idx === this.pinLock.progress ? 'next' : '';
+        chip.className = `obj-step ${cls} ${stateCls}`;
+        chip.textContent = node;
+        this.ui.objSequence.appendChild(chip);
+      });
+    }
+    if (this.ui.objNodeA) {
+      this.ui.objNodeA.className = `obj-node ${this.plungerState.left > 0.25 ? 'active-a' : ''}`;
+    }
+    if (this.ui.objNodeB) {
+      this.ui.objNodeB.className = `obj-node ${this.plungerState.right > 0.25 ? 'active-b' : ''}`;
+    }
+
     const pct = Math.floor(this.player.pulseCharge);
     this.ui.chargeFill.style.width = `${pct}%`;
     this.ui.chargeLabel.textContent = pct >= 100 ? 'PULSE READY [E]' : `PULSE ${pct}%`;

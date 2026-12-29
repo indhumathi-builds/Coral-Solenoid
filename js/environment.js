@@ -408,7 +408,7 @@ class ReefEnvironment {
     ctx.restore();
   }
 
-  drawSolenoidNodes(ctx, time, player) {
+  drawSolenoidNodes(ctx, time, player, plungerState = { left: 0, right: 0 }) {
     const { w, h } = this.bounds;
     const isSmall = w < 640;
     const housingW = isSmall ? 34 : 52;
@@ -418,31 +418,37 @@ class ReefEnvironment {
 
     const nodes = [
       {
-        label: 'NODE A',
+        label: 'NODE A [Q]',
         pole: 'S',
         polarity: POLARITY.SOUTH,
         color: COLORS.south,
         glow: COLORS.southGlow,
         x: marginX,
         dir: 1,
+        ext: plungerState.left || 0,
       },
       {
-        label: 'NODE B',
+        label: 'NODE B [R]',
         pole: 'N',
         polarity: POLARITY.NORTH,
         color: COLORS.north,
         glow: COLORS.northGlow,
         x: w - marginX - housingW,
         dir: -1,
+        ext: plungerState.right || 0,
       },
     ];
 
     const chargeRatio = player ? player.pulseCharge / 100 : 0.35;
 
     for (const n of nodes) {
-      const active = player && player.polarity === n.polarity;
+      const active = (player && player.polarity === n.polarity) || n.ext > 0.1;
       const pulse = Math.sin(time * 4.2 + (n.dir > 0 ? 0 : Math.PI)) * 0.5 + 0.5;
-      const strokeExt = (isSmall ? 14 : 26) + (active ? 16 + pulse * 8 : 4) + chargeRatio * 8;
+      const strokeExt =
+        (isSmall ? 14 : 26) +
+        (active ? 10 + pulse * 6 : 4) +
+        n.ext * (isSmall ? 52 : 92) +
+        chargeRatio * 6;
       const rodY = centerY;
       const rodStartX = n.dir > 0 ? n.x + housingW : n.x;
       const tipX = rodStartX + n.dir * strokeExt;

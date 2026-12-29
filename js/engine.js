@@ -26,7 +26,8 @@ class GameEngine {
     this.pearlSpawnTimer = 0;
     this.mineSpawnTimer = 0;
 
-    this.input = { left: false, right: false, up: false, down: false };
+    this.input = { left: false, right: false, up: false, down: false, plungerA: false, plungerB: false };
+    this.plungerState = { left: 0, right: 0 };
     this.touchStick = { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0, dx: 0, dy: 0 };
     this.player = new Player(this.bounds.w / 2, this.bounds.h / 2);
     this.pearls = [];
@@ -81,6 +82,14 @@ class GameEngine {
       if (code === 'KeyD' || code === 'ArrowRight') this.input.right = true;
       if (code === 'KeyW' || code === 'ArrowUp') this.input.up = true;
       if (code === 'KeyS' || code === 'ArrowDown') this.input.down = true;
+      if (code === 'KeyQ' || code === 'Digit1') {
+        if (!this.input.plungerA && this.state === 'playing') this.sound.flip(POLARITY.SOUTH);
+        this.input.plungerA = true;
+      }
+      if (code === 'KeyR' || code === 'Digit2') {
+        if (!this.input.plungerB && this.state === 'playing') this.sound.flip(POLARITY.NORTH);
+        this.input.plungerB = true;
+      }
 
       if (code === 'Space' && !e.repeat && this.state === 'playing') {
         this.flipPolarity();
@@ -102,6 +111,8 @@ class GameEngine {
       if (code === 'KeyD' || code === 'ArrowRight') this.input.right = false;
       if (code === 'KeyW' || code === 'ArrowUp') this.input.up = false;
       if (code === 'KeyS' || code === 'ArrowDown') this.input.down = false;
+      if (code === 'KeyQ' || code === 'Digit1') this.input.plungerA = false;
+      if (code === 'KeyR' || code === 'Digit2') this.input.plungerB = false;
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
@@ -332,6 +343,62 @@ class GameEngine {
     }
     this.player.update(dt, this.input, this.bounds);
 
+    // Smoothly animate controllable 2-node magnetic plungers
+    const targetLeft = this.input.plungerA ? 1 : 0;
+    const targetRight = this.input.plungerB ? 1 : 0;
+    const lerpRate = 1 - Math.exp(-12 * dt);
+    this.plungerState.left += (targetLeft - this.plungerState.left) * lerpRate;
+    this.plungerState.right += (targetRight - this.plungerState.right) * lerpRate;
+
+    // Apply magnetic force from activated plungers to pearls and mines
+    const nodeY = this.bounds.h * 0.5;
+    if (this.plungerState.left > 0.25) {
+      const tipX = 70 + this.plungerState.left * 95;
+      for (const m of this.mines) {
+        const dx = m.x - tipX;
+        const dy = m.y - nodeY;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < 220) {
+          const push = (m.polarity === POLARITY.SOUTH ? 680 : -320) * this.plungerState.left * (1 - dist / 220);
+          m.vx += (dx / dist) * push * dt;
+          m.vy += (dy / dist) * push * dt;
+        }
+      }
+      for (const p of this.pearls) {
+        const dx = tipX - p.x;
+        const dy = nodeY - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < 220 && (p.kind === POLARITY.SOUTH || p.kind === 'gold')) {
+          const pull = 360 * this.plungerState.left * (1 - dist / 220);
+          p.vx += (dx / dist) * pull * dt;
+          p.vy += (dy / dist) * pull * dt;
+        }
+      }
+    }
+    if (this.plungerState.right > 0.25) {
+      const tipX = this.bounds.w - 70 - this.plungerState.right * 95;
+      for (const m of this.mines) {
+        const dx = m.x - tipX;
+        const dy = m.y - nodeY;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < 220) {
+          const push = (m.polarity === POLARITY.NORTH ? 680 : -320) * this.plungerState.right * (1 - dist / 220);
+          m.vx += (dx / dist) * push * dt;
+          m.vy += (dy / dist) * push * dt;
+        }
+      }
+      for (const p of this.pearls) {
+        const dx = tipX - p.x;
+        const dy = nodeY - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < 220 && (p.kind === POLARITY.NORTH || p.kind === 'gold')) {
+          const pull = 360 * this.plungerState.right * (1 - dist / 220);
+          p.vx += (dx / dist) * pull * dt;
+          p.vy += (dy / dist) * pull * dt;
+        }
+      }
+    }
+
     // Pulse wave animation
     if (this.pulseWave) {
       this.pulseWave.life -= dt;
@@ -489,7 +556,7 @@ class GameEngine {
     this.reef.draw(ctx, this.time);
 
     // 2-Node Magnetic Solenoid System with connected animated plungers
-    this.reef.drawSolenoidNodes(ctx, this.time, this.state !== 'menu' ? this.player : null);
+    this.reef.drawSolenoidNodes(ctx, this.time, this.state !== 'menu' ? this.player : null, this.plungerState);
 
     // Ambient bubbles
     for (const b of this.bubbles) b.draw(ctx);

@@ -1,0 +1,331 @@
+// Procedural bioluminescent underwater reef background & props for Coral Solenoid
+
+class ReefEnvironment {
+  constructor(bounds) {
+    this.bounds = bounds;
+    this.backRidge = [];
+    this.frontRidge = [];
+    this.rocks = [];
+    this.kelp = [];
+    this.corals = [];
+    this.structures = [];
+    this.spores = [];
+    this.build(bounds.w, bounds.h);
+  }
+
+  build(w, h) {
+    this.bounds = { w, h };
+    this.backRidge = this.makeRidge(w, h * 0.78, 38, 12);
+    this.frontRidge = this.makeRidge(w, h * 0.89, 26, 16);
+
+    // Layered seabed rocks
+    this.rocks = [];
+    const rockCount = Math.max(6, Math.floor(w / 180));
+    for (let i = 0; i < rockCount; i++) {
+      this.rocks.push({
+        x: (i + 0.3 + Math.random() * 0.4) * (w / rockCount),
+        y: h - 18 - Math.random() * 36,
+        rx: 34 + Math.random() * 44,
+        ry: 16 + Math.random() * 20,
+        shade: i % 2 === 0 ? '#061b2c' : '#082338',
+      });
+    }
+
+    // Swaying bioluminescent kelp / ocean plants
+    this.kelp = [];
+    const kelpCount = Math.max(8, Math.floor(w / 115));
+    for (let i = 0; i < kelpCount; i++) {
+      this.kelp.push({
+        x: (i + 0.15 + Math.random() * 0.7) * (w / kelpCount),
+        baseY: h + 6,
+        height: 85 + Math.random() * 145,
+        segments: 5 + Math.floor(Math.random() * 3),
+        phase: Math.random() * Math.PI * 2,
+        color: i % 3 === 0 ? '#14b8a6' : i % 3 === 1 ? '#0ea5e9' : '#2dd4bf',
+      });
+    }
+
+    // Glowing branching & fan corals
+    this.corals = [];
+    const coralCount = Math.max(7, Math.floor(w / 135));
+    const palette = ['#ff6b6b', '#fb7185', '#38bdf8', '#c084fc', '#2dd4bf'];
+    for (let i = 0; i < coralCount; i++) {
+      const color = palette[i % palette.length];
+      this.corals.push({
+        x: (i + 0.5) * (w / coralCount) + (Math.random() - 0.5) * 40,
+        baseY: h - 10 - Math.random() * 18,
+        size: 38 + Math.random() * 46,
+        type: i % 2 === 0 ? 'branch' : 'fan',
+        color,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // Submerged mechanical solenoid pylons / power arches
+    this.structures = [];
+    const structCount = Math.max(2, Math.floor(w / 460));
+    for (let i = 0; i < structCount; i++) {
+      const x = (i + 0.5) * (w / structCount) + (Math.random() - 0.5) * 60;
+      const height = 115 + Math.random() * 65;
+      this.structures.push({
+        x,
+        baseY: h,
+        width: 34 + Math.random() * 16,
+        height,
+        phase: Math.random() * Math.PI * 2,
+        color: i % 2 === 0 ? '#38bdf8' : '#ff6b6b',
+      });
+    }
+
+    // Floating bioluminescent plankton / spores
+    this.spores = [];
+    const sporeCount = Math.min(48, Math.max(24, Math.floor(w / 32)));
+    for (let i = 0; i < sporeCount; i++) {
+      this.spores.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1 + Math.random() * 2.2,
+        speed: 6 + Math.random() * 12,
+        phase: Math.random() * Math.PI * 2,
+        color: i % 3 === 0 ? '#38bdf8' : i % 3 === 1 ? '#ff8a80' : '#a78bfa',
+      });
+    }
+  }
+
+  makeRidge(w, baseY, amp, steps) {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const x = (i / steps) * w;
+      const y = baseY + Math.sin(i * 1.3) * amp * 0.6 + (Math.random() - 0.5) * amp;
+      pts.push({ x, y });
+    }
+    return pts;
+  }
+
+  drawRidge(ctx, pts, h, color) {
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (const p of pts) ctx.lineTo(p.x, p.y);
+    ctx.lineTo(this.bounds.w, h);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  draw(ctx, time) {
+    const { w, h } = this.bounds;
+
+    // 1. Deep ocean gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#07314a');
+    bg.addColorStop(0.45, '#041c2f');
+    bg.addColorStop(0.85, '#02101d');
+    bg.addColorStop(1, '#010a13');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Caustic light shafts
+    for (let i = 0; i < 4; i++) {
+      const rx = w * (0.14 + i * 0.24) + Math.sin(time * 0.35 + i) * 38;
+      const beam = ctx.createLinearGradient(rx, 0, rx + 70, h * 0.85);
+      beam.addColorStop(0, 'rgba(125, 211, 252, 0.08)');
+      beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(rx - 45, 0);
+      ctx.lineTo(rx + 65, 0);
+      ctx.lineTo(rx + 195, h);
+      ctx.lineTo(rx - 15, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 3. Distant seabed ridge
+    this.drawRidge(ctx, this.backRidge, h, 'rgba(4, 24, 40, 0.72)');
+
+    // 4. Submerged mechanical solenoid pylons (behind corals)
+    for (const s of this.structures) {
+      this.drawStructure(ctx, s, time);
+    }
+
+    // 5. Swaying kelp fronds
+    for (const k of this.kelp) {
+      this.drawKelp(ctx, k, time);
+    }
+
+    // 6. Foreground seabed ridge & rocks
+    this.drawRidge(ctx, this.frontRidge, h, 'rgba(3, 17, 29, 0.92)');
+    for (const r of this.rocks) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, r.rx, r.ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = r.shade;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Glowing corals
+    for (const c of this.corals) {
+      if (c.type === 'branch') {
+        this.drawBranchCoral(ctx, c, time);
+      } else {
+        this.drawFanCoral(ctx, c, time);
+      }
+    }
+
+    // 8. Drifting bioluminescent spores
+    for (const sp of this.spores) {
+      const x = sp.x + Math.sin(time * 0.8 + sp.phase) * 14;
+      const y = (sp.y - time * sp.speed) % h;
+      const drawY = y < 0 ? y + h : y;
+      const alpha = 0.22 + Math.sin(time * 2.4 + sp.phase) * 0.16;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.05, alpha);
+      ctx.fillStyle = sp.color;
+      ctx.shadowColor = sp.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(x, drawY, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawKelp(ctx, k, time) {
+    const segH = k.height / k.segments;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(k.x, k.baseY);
+    let px = k.x;
+    let py = k.baseY;
+    for (let i = 1; i <= k.segments; i++) {
+      const sway = Math.sin(time * 1.3 + k.phase + i * 0.65) * (5 + i * 2.5);
+      px = k.x + sway;
+      py = k.baseY - segH * i;
+      ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = k.color;
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Glowing tip bulb
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = k.color;
+    ctx.shadowColor = k.color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawBranchCoral(ctx, c, time) {
+    const glow = 0.45 + Math.sin(time * 2.0 + c.phase) * 0.15;
+    const drawBranch = (x, y, len, angle, depth) => {
+      if (depth <= 0) return;
+      const nx = x + Math.sin(angle) * len;
+      const ny = y - Math.cos(angle) * len;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(nx, ny);
+      ctx.lineWidth = depth * 2.2;
+      ctx.stroke();
+
+      if (depth === 1) {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        drawBranch(nx, ny, len * 0.72, angle - 0.42, depth - 1);
+        drawBranch(nx, ny, len * 0.72, angle + 0.38, depth - 1);
+      }
+    };
+
+    ctx.save();
+    ctx.globalAlpha = glow;
+    ctx.strokeStyle = c.color;
+    ctx.fillStyle = c.color;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = c.color;
+    ctx.shadowBlur = 12;
+    drawBranch(c.x, c.baseY, c.size * 0.52, Math.sin(time * 0.7 + c.phase) * 0.04, 3);
+    ctx.restore();
+  }
+
+  drawFanCoral(ctx, c, time) {
+    const glow = 0.38 + Math.sin(time * 1.8 + c.phase) * 0.14;
+    ctx.save();
+    ctx.translate(c.x, c.baseY);
+    ctx.rotate(Math.sin(time * 0.9 + c.phase) * 0.04);
+    ctx.globalAlpha = glow;
+    ctx.strokeStyle = c.color;
+    ctx.fillStyle = c.color;
+    ctx.shadowColor = c.color;
+    ctx.shadowBlur = 12;
+
+    const ribs = 6;
+    for (let i = 0; i < ribs; i++) {
+      const a = -0.9 + (i / (ribs - 1)) * 1.8;
+      const tx = Math.sin(a) * c.size;
+      const ty = -Math.cos(a) * c.size * 0.92;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(tx * 0.4, ty * 0.6, tx, ty);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(tx, ty, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawStructure(ctx, s, time) {
+    const topY = s.baseY - s.height;
+    const pulse = 0.45 + Math.sin(time * 3 + s.phase) * 0.25;
+
+    ctx.save();
+    // Metallic pylon body
+    ctx.fillStyle = '#071c2d';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x - s.width * 0.65, s.baseY);
+    ctx.lineTo(s.x - s.width * 0.38, topY);
+    ctx.lineTo(s.x + s.width * 0.38, topY);
+    ctx.lineTo(s.x + s.width * 0.65, s.baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing horizontal solenoid coils
+    ctx.strokeStyle = s.color;
+    ctx.shadowColor = s.color;
+    ctx.shadowBlur = 14;
+    ctx.globalAlpha = pulse;
+    ctx.lineWidth = 3;
+    const rings = 4;
+    for (let i = 0; i < rings; i++) {
+      const y = topY + 22 + i * ((s.height - 40) / rings);
+      const half = s.width * 0.38 + (i / rings) * (s.width * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(s.x - half, y);
+      ctx.lineTo(s.x + half, y);
+      ctx.stroke();
+    }
+
+    // Beacon node on top
+    ctx.globalAlpha = 0.65 + Math.sin(time * 4 + s.phase) * 0.25;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, topY - 6, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}

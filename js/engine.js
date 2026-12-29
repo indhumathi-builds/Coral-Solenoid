@@ -34,7 +34,7 @@ class GameEngine {
     this.particles = [];
     this.floatingTexts = [];
     this.bubbles = Array.from({ length: 34 }, () => new AmbientBubble(this.bounds.w, this.bounds.h));
-    this.corals = [];
+    this.reef = new ReefEnvironment(this.bounds);
 
     this.resize();
     this.bindEvents();
@@ -43,16 +43,8 @@ class GameEngine {
   }
 
   buildCorals() {
-    this.corals = [];
-    const count = Math.max(8, Math.floor(this.bounds.w / 140));
-    for (let i = 0; i < count; i++) {
-      this.corals.push({
-        x: (i + 0.5) * (this.bounds.w / count) + (Math.random() - 0.5) * 45,
-        h: 65 + Math.random() * 110,
-        w: 22 + Math.random() * 28,
-        hue: i % 2 === 0 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 107, 107, 0.075)',
-        phase: Math.random() * Math.PI * 2,
-      });
+    if (this.reef) {
+      this.reef.build(this.bounds.w, this.bounds.h);
     }
   }
 
@@ -493,41 +485,8 @@ class GameEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // Deep ocean backdrop
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#072a40');
-    bg.addColorStop(0.55, '#041a2b');
-    bg.addColorStop(1, '#020d17');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle light shafts from surface
-    for (let i = 0; i < 4; i++) {
-      const rx = w * (0.15 + i * 0.24) + Math.sin(this.time * 0.35 + i) * 35;
-      const beam = ctx.createLinearGradient(rx, 0, rx + 70, h * 0.8);
-      beam.addColorStop(0, 'rgba(125, 211, 252, 0.065)');
-      beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(rx - 40, 0);
-      ctx.lineTo(rx + 60, 0);
-      ctx.lineTo(rx + 180, h);
-      ctx.lineTo(rx - 10, h);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Swaying coral silhouettes along the seafloor
-    for (const c of this.corals) {
-      const sway = Math.sin(this.time * 1.1 + c.phase) * 10;
-      ctx.fillStyle = c.hue;
-      ctx.beginPath();
-      ctx.moveTo(c.x - c.w, h);
-      ctx.quadraticCurveTo(c.x - c.w * 0.4, h - c.h * 0.6, c.x + sway, h - c.h);
-      ctx.quadraticCurveTo(c.x + c.w * 0.5, h - c.h * 0.55, c.x + c.w, h);
-      ctx.closePath();
-      ctx.fill();
-    }
+    // Bioluminescent underwater reef backdrop (rocks, kelp, glowing corals, solenoid pylons, spores)
+    this.reef.draw(ctx, this.time);
 
     // Ambient bubbles
     for (const b of this.bubbles) b.draw(ctx);
